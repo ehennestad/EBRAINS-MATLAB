@@ -4,6 +4,11 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
 %   Each method mirrors one endpoint under /collabs of the Collaboratory
 %   REST API.
 %
+%   The requests go to the Collaboratory server of the Environment
+%   preference: wiki.ebrains.eu for "prod" (the default) and
+%   wiki-int.ebrains.eu for "int". ebrains.useEnvironment sets the
+%   preference for the current MATLAB session.
+%
 %   A request that only reads is sent again after a 429, 502, 503 or 504
 %   response or a timeout, at most MaxRetries times (default 3; 0 turns
 %   retries off) and at most once after a 504 or a timeout. The first retry
@@ -15,7 +20,8 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
 %       collabs = client.searchCollabs(search="dataset", limit=50);
 %       client.createCollab("my-collab", "My collab")
 %
-%   See also ebrains.common.constant.CollabApiBaseUrl
+%   See also ebrains.useEnvironment,
+%   ebrains.common.constant.CollabApiBaseUrl
 
     properties (Constant, Access = protected)
         ErrorIdPrefix = "EBRAINS:Collab"

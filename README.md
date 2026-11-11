@@ -114,6 +114,8 @@ collabClient.createCollab("my-collab", "My collab")
 
 The integration server of the Collaboratory answers 403 (Forbidden) to a request for a new collab for some seconds after it is created, so a request that follows `createCollab` directly may need to be repeated. `searchCollabs` can leave the new collab out for longer than those seconds.
 
+The requests go to the Collaboratory server of the `Environment` preference. `ebrains.useEnvironment("int")` switches the current MATLAB session to the integration environment: logins then go to `iam-int.ebrains.eu` and collab requests to `wiki-int.ebrains.eu`. `ebrains.useEnvironment("prod")` switches back. The toolbox keeps one login per environment, and the Data Proxy and Knowledge Graph clients send their requests to the same servers in both. [`checkServiceAccountCanCreateCollab.m`](src/ebrains/examples/collab/checkServiceAccountCanCreateCollab.m) uses it to check whether a service account can create a collab on `wiki-int.ebrains.eu`.
+
 ### 5) List the members of a collab
 ```matlab
 members = ebrains.idm.listTeamMembers("my-collab");
