@@ -110,6 +110,8 @@ collabs = collabClient.searchCollabs(limit=50);
 collabClient.createCollab("my-collab", "My collab", public=false)
 ```
 
+The Collaboratory can answer 403 (Forbidden) to a request for a new collab for some seconds after it is created, so a request that follows `createCollab` directly may need to be repeated.
+
 ### 5) List the members of a collab
 ```matlab
 members = ebrains.idm.listTeamMembers("my-collab");
