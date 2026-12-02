@@ -14,6 +14,8 @@
   <img alt="EBRAINS Services Toolbox for MATLAB" src="/resources/images/toolbox_banner_light.gif" width="100%">
 </picture>
 
+[![Self-assessed TRL 5 · Self-assessed · 2026-12](https://forms.ebrains.eu/api/v1/trl/public/services/ebrains-matlab/badge.svg?theme=light)](https://ready.ebrains.eu/public/services/ebrains-matlab)
+
 Lightweight MATLAB helpers and API clients for working with EBRAINS services: authentication, Data Proxy buckets, the Knowledge Graph (KG), and the Collaboratory.
 
 ## Features
