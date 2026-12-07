@@ -11,7 +11,8 @@ function url = buildInstanceViewURL(identifier, options)
 %
 %   Input Arguments
 %       identifier : Identifier of a KG instance, given either as a bare
-%                    UUID or as a full KG instance IRI.
+%                    UUID or as a full KG instance IRI. Whitespace before
+%                    and after the identifier is ignored.
 %
 %   Name-Value Arguments
 %       View : Page to build the address for, as an
@@ -33,6 +34,16 @@ end
 function uuid = resolveUUID(identifier)
 % resolveUUID - Reduce a KG instance identifier to the bare UUID
 
+    % The text functions below raise an error of their own for a missing
+    % string, so it is rejected before they are called.
+    if ismissing(identifier)
+        throwInvalidIdentifierError("A missing string")
+    end
+
+    % An identifier copied from a web page or a terminal often carries a
+    % trailing newline or surrounding spaces.
+    identifier = strip(identifier);
+
     % An instance that has never been saved to the Knowledge Graph carries a
     % blank node identifier, assigned locally by openMINDS_MATLAB. The
     % Knowledge Graph does not know it, so no page exists for it.
@@ -49,9 +60,18 @@ function uuid = resolveUUID(identifier)
                   "[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
 
     if isempty(regexp(uuid, uuidPattern, "once"))
-        error("EBRAINS:KG:InvalidInstanceIdentifier", ...
-            ['"%s" is not a Knowledge Graph instance identifier. Provide ', ...
-             'the UUID of an instance, or its full instance IRI ("%s/<uuid>").'], ...
-            identifier, ebrains.common.constant.KgInstanceIRIPrefix())
+        throwInvalidIdentifierError(sprintf('"%s"', identifier))
     end
+end
+
+function throwInvalidIdentifierError(rejectedValue)
+% throwInvalidIdentifierError - Report a value that is not a KG identifier
+%
+%   rejectedValue is the text that names the value at the start of the
+%   message, for example the identifier in quotes.
+
+    error("EBRAINS:KG:InvalidInstanceIdentifier", ...
+        ['%s is not a Knowledge Graph instance identifier. Provide the ', ...
+         'UUID of an instance, or its full instance IRI ("%s/<uuid>").'], ...
+        rejectedValue, ebrains.common.constant.KgInstanceIRIPrefix())
 end

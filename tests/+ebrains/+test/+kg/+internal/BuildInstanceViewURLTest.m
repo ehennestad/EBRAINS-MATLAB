@@ -58,6 +58,20 @@ classdef BuildInstanceViewURLTest < matlab.unittest.TestCase
             testCase.verifyEqual(actual, expected);
         end
 
+        function testIgnoresWhitespaceAroundUuid(testCase)
+            padded = "  " + testCase.Uuid + newline;
+            actual = ebrains.kg.internal.buildInstanceViewURL(padded);
+            expected = ebrains.common.constant.KgInstanceViewURL() + testCase.Uuid;
+            testCase.verifyEqual(actual, expected);
+        end
+
+        function testIgnoresWhitespaceAroundFullIri(testCase)
+            padded = "  " + testCase.IriPrefix + testCase.Uuid + newline;
+            actual = ebrains.kg.internal.buildInstanceViewURL(padded);
+            expected = ebrains.common.constant.KgInstanceViewURL() + testCase.Uuid;
+            testCase.verifyEqual(actual, expected);
+        end
+
         function testUnknownViewIsRejected(testCase)
             testCase.verifyError(...
                 @() ebrains.kg.internal.buildInstanceViewURL(testCase.Uuid, View="Atlas"), ...
@@ -80,6 +94,25 @@ classdef BuildInstanceViewURLTest < matlab.unittest.TestCase
             testCase.verifyError(...
                 @() ebrains.kg.internal.buildInstanceViewURL(""), ...
                 "EBRAINS:KG:InvalidInstanceIdentifier");
+        end
+
+        function testMissingIdentifierIsRejected(testCase)
+            testCase.verifyError(...
+                @() ebrains.kg.internal.buildInstanceViewURL(string(missing)), ...
+                "EBRAINS:KG:InvalidInstanceIdentifier");
+        end
+
+        function testWhitespaceOnlyIdentifierIsRejected(testCase)
+            testCase.verifyError(...
+                @() ebrains.kg.internal.buildInstanceViewURL("   "), ...
+                "EBRAINS:KG:InvalidInstanceIdentifier");
+        end
+
+        function testPaddedBlankNodeIdentifierIsRejected(testCase)
+            % Padding must not hide the blank node prefix from the check.
+            testCase.verifyError(...
+                @() ebrains.kg.internal.buildInstanceViewURL(" _:" + testCase.Uuid), ...
+                "EBRAINS:KG:BlankNodeIdentifier");
         end
 
         function testTruncatedUuidIsRejected(testCase)
