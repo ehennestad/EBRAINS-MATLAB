@@ -20,7 +20,8 @@ function viewInstanceOnline(target, options)
 %   Input Arguments
 %       target : Instance to view, given either as a scalar openminds.Node
 %                or as the identifier of a KG instance. An identifier is
-%                either a bare UUID or a full KG instance IRI.
+%                either a bare UUID or a full KG instance IRI. Whitespace
+%                before and after the identifier is ignored.
 %
 %   Name-Value Arguments
 %       View   : Page to open the instance on, as an
