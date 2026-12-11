@@ -15,7 +15,7 @@ classdef ClientCredentialsFlowTokenClient < ebrains.iam.OidcTokenClient
 %       canProvideToken - Whether the client can supply a valid token
 %
 %   See also OidcTokenClient, DeviceFlowTokenClient,
-%   ebrains.login, ebrains.getTokenManager
+%   ebrains.login, getTokenClient
 
     properties (Constant)
         FLOW_NAME = "Client Credentials Flow"  % Display name of the authentication flow
@@ -53,10 +53,10 @@ classdef ClientCredentialsFlowTokenClient < ebrains.iam.OidcTokenClient
         %   It is false for a client whose only token came from the
         %   EBRAINS_TOKEN environment variable and has since expired. This
         %   toolbox holds no credentials to renew such a token with, so a
-        %   caller looking for a usable token manager is better served by
+        %   caller looking for a usable token client is better served by
         %   another flow.
         %
-        %   See also hasActiveToken, canAuthenticate, ebrains.getTokenManager
+        %   See also hasActiveToken, canAuthenticate, ebrains.iam.getTokenClient
 
             tf = obj.isTokenActive() || (obj.canAuthenticate() && obj.hasCredentials());
         end
@@ -187,7 +187,7 @@ classdef ClientCredentialsFlowTokenClient < ebrains.iam.OidcTokenClient
 
                             if clientId ~= "" && credentialsDiffer
                                 % A stored client without credentials is the
-                                % one getTokenManager creates to look for a
+                                % one getTokenClient creates to look for a
                                 % token, which every API call does. Giving it
                                 % credentials for the first time is not a
                                 % change of credentials, and saying so would

@@ -5,7 +5,7 @@ classdef MockHttpClient < ebrains.common.internal.HttpClient & ebrains.mocks.Moc
     % ebrains.common.internal.HttpClient so that tests can exercise them
     % without the API client of a real service.
     %
-    % Requests are built without a token unless UseTokenManager is true, in
+    % Requests are built without a token unless UseTokenClient is true, in
     % which case the headers come from HttpClient.getDefaultHeader and its
     % token lookup. Tests that set it install mock token clients first.
 
@@ -14,7 +14,7 @@ classdef MockHttpClient < ebrains.common.internal.HttpClient & ebrains.mocks.Moc
     end
 
     properties
-        UseTokenManager (1,1) logical = false
+        UseTokenClient (1,1) logical = false
     end
 
     methods
@@ -48,7 +48,7 @@ classdef MockHttpClient < ebrains.common.internal.HttpClient & ebrains.mocks.Moc
 
     methods (Access = protected)
         function headers = getDefaultHeader(obj)
-            if obj.UseTokenManager
+            if obj.UseTokenClient
                 headers = getDefaultHeader@ebrains.common.internal.HttpClient(obj);
             else
                 headers = obj.getMockHeaders();

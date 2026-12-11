@@ -6,7 +6,7 @@ classdef HttpClientAuthorizationTest < ebrains.test.iam.TokenClientTestCase
     % preference is true. A refusal of a request without a token asks the
     % user to run ebrains.login.
     %
-    % Mock token clients are installed where getTokenManager looks for the
+    % Mock token clients are installed where getTokenClient looks for the
     % singletons. The device flow mock has no poll responses queued, so a
     % login attempt fails the test instead of opening a browser.
 
@@ -24,7 +24,7 @@ classdef HttpClientAuthorizationTest < ebrains.test.iam.TokenClientTestCase
             testCase.installSingleton(testCase.DeviceFlowSingletonName, testCase.DeviceClient);
 
             testCase.Client = ebrains.mocks.MockHttpClient();
-            testCase.Client.UseTokenManager = true;
+            testCase.Client.UseTokenClient = true;
         end
     end
 

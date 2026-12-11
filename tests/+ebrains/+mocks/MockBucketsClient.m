@@ -11,7 +11,7 @@ classdef MockBucketsClient < ebrains.bucket.api.BucketsClient & ebrains.mocks.Mo
 
     properties (SetAccess = private)
         % Number of calls to getDefaultHeader, where the real client asks
-        % the token manager for a token
+        % the token client for a token
         DefaultHeaderCallCount (1,1) double = 0
     end
 

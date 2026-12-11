@@ -14,7 +14,7 @@ function logout()
 %   loaded again by the next request, and LOGOUT warns when the variable
 %   is set. Run unsetenv("EBRAINS_TOKEN") to stop using it.
 %
-%   See also login, getTokenManager
+%   See also login, ebrains.iam.getTokenClient
 
     ebrains.iam.OidcTokenClient.resetAll()
 

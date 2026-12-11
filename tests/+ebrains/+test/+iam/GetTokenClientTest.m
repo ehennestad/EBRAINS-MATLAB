@@ -1,12 +1,12 @@
-classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
-    % GetTokenManagerTest - Unit tests for ebrains.getTokenManager
+classdef GetTokenClientTest < ebrains.test.iam.TokenClientTestCase
+    % GetTokenClientTest - Unit tests for ebrains.iam.getTokenClient
     %
     % Mock clients are installed where instance() looks for the singletons,
     % so the function picks between them without a real login.
 
     methods (TestMethodSetup)
         function installTokenlessClientCredentialsClient(testCase)
-            % getTokenManager asks the client-credentials singleton first;
+            % getTokenClient asks the client-credentials singleton first;
             % a mock there keeps the tests to the mocks. Tests that want that
             % client to be usable seed it a token.
             testCase.installSingleton(testCase.ClientCredentialsSingletonName, ...
@@ -20,9 +20,9 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.seedToken("abc", 7200);
             testCase.installSingleton(testCase.ClientCredentialsSingletonName, client);
 
-            tokenManager = ebrains.getTokenManager();
+            tokenClient = ebrains.iam.getTokenClient();
 
-            testCase.verifySameHandle(tokenManager, client);
+            testCase.verifySameHandle(tokenClient, client);
         end
 
         function testPrefersClientCredentialsClientThatCanRenewItsToken(testCase)
@@ -32,9 +32,9 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.seedToken("stale", -60);
             testCase.installSingleton(testCase.ClientCredentialsSingletonName, client);
 
-            tokenManager = ebrains.getTokenManager();
+            tokenClient = ebrains.iam.getTokenClient();
 
-            testCase.verifySameHandle(tokenManager, client);
+            testCase.verifySameHandle(tokenClient, client);
         end
 
         function testUsesAValidTokenFromTheEnvironment(testCase)
@@ -44,9 +44,9 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.seedToken("from-environment", 7200);
             testCase.installSingleton(testCase.ClientCredentialsSingletonName, client);
 
-            tokenManager = ebrains.getTokenManager();
+            tokenClient = ebrains.iam.getTokenClient();
 
-            testCase.verifySameHandle(tokenManager, client);
+            testCase.verifySameHandle(tokenClient, client);
         end
 
         function testFallsBackToDeviceFlowWhenTheEnvironmentTokenHasExpired(testCase)
@@ -62,16 +62,16 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             deviceClient.seedTokens("access-0", "refresh-0", 7200);
             testCase.installSingleton(testCase.DeviceFlowSingletonName, deviceClient);
 
-            tokenManager = ebrains.getTokenManager();
+            tokenClient = ebrains.iam.getTokenClient();
 
-            testCase.verifySameHandle(tokenManager, deviceClient);
+            testCase.verifySameHandle(tokenClient, deviceClient);
             testCase.verifyEqual(deviceClient.PollCount, 0);
         end
 
         function testErrorsWhenForcedClientCredentialsCannotAuthenticate(testCase)
             setenv("EBRAINS_MATLAB_FORCE_CLIENT_CREDENTIALS_OAUTH_FLOW", "true");
 
-            testCase.verifyError(@() ebrains.getTokenManager(), 'EBRAINS:GetTokenManager:Unauthenticated');
+            testCase.verifyError(@() ebrains.iam.getTokenClient(), 'EBRAINS:IAM:Unauthenticated');
         end
 
         function testReturnsDeviceFlowClientWithActiveToken(testCase)
@@ -79,9 +79,9 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.seedTokens("access-0", "refresh-0", 7200);
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            tokenManager = ebrains.getTokenManager();
+            tokenClient = ebrains.iam.getTokenClient();
 
-            testCase.verifySameHandle(tokenManager, client);
+            testCase.verifySameHandle(tokenClient, client);
             testCase.verifyEqual(client.PollCount, 0);
         end
 
@@ -90,9 +90,9 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.addPollResponse('OK', testCase.makeTokenResponse());
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            tokenManager = ebrains.getTokenManager();
+            tokenClient = ebrains.iam.getTokenClient();
 
-            testCase.verifySameHandle(tokenManager, client);
+            testCase.verifySameHandle(tokenClient, client);
             testCase.verifyEqual(client.PollCount, 1);
             testCase.verifyTrue(client.hasActiveToken());
         end
@@ -104,7 +104,7 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.addPollResponse('OK', alreadyExpired);
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            testCase.verifyError(@() ebrains.getTokenManager(), 'EBRAINS:GetTokenManager:TokenManagerNotFound');
+            testCase.verifyError(@() ebrains.iam.getTokenClient(), 'EBRAINS:IAM:NoActiveToken');
         end
 
         %% Interactive=false
@@ -113,9 +113,9 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.seedToken("abc", 7200);
             testCase.installSingleton(testCase.ClientCredentialsSingletonName, client);
 
-            tokenManager = ebrains.getTokenManager(Interactive=false);
+            tokenClient = ebrains.iam.getTokenClient(Interactive=false);
 
-            testCase.verifySameHandle(tokenManager, client);
+            testCase.verifySameHandle(tokenClient, client);
         end
 
         function testNonInteractiveReturnsDeviceFlowClientWithActiveToken(testCase)
@@ -123,9 +123,9 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.seedTokens("access-0", "refresh-0", 7200);
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            tokenManager = ebrains.getTokenManager(Interactive=false);
+            tokenClient = ebrains.iam.getTokenClient(Interactive=false);
 
-            testCase.verifySameHandle(tokenManager, client);
+            testCase.verifySameHandle(tokenClient, client);
             testCase.verifyEqual(client.PollCount, 0);
         end
 
@@ -134,9 +134,9 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client = ebrains.mocks.MockDeviceFlowTokenClient();
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            tokenManager = ebrains.getTokenManager(Interactive=false);
+            tokenClient = ebrains.iam.getTokenClient(Interactive=false);
 
-            testCase.verifyEmpty(tokenManager);
+            testCase.verifyEmpty(tokenClient);
             testCase.verifyEqual(client.PollCount, 0);
         end
 
@@ -145,11 +145,11 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.seedTokens("access-0", "refresh-0", -60);
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            tokenManager = testCase.verifyWarning(...
-                @() ebrains.getTokenManager(Interactive=false, AutoRenew=false), ...
+            tokenClient = testCase.verifyWarning(...
+                @() ebrains.iam.getTokenClient(Interactive=false, AutoRenew=false), ...
                 'EBRAINS:IAM:TokenExpired');
 
-            testCase.verifyEmpty(tokenManager);
+            testCase.verifyEmpty(tokenClient);
             testCase.verifyEmpty(client.TokenRequests);
             testCase.verifyEqual(client.PollCount, 0);
         end
@@ -161,10 +161,10 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.addTokenResponse(testCase.makeTokenResponse("access-1"));
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            tokenManager = testCase.verifyWarningFree(...
-                @() ebrains.getTokenManager(Interactive=false, AutoRenew=true));
+            tokenClient = testCase.verifyWarningFree(...
+                @() ebrains.iam.getTokenClient(Interactive=false, AutoRenew=true));
 
-            testCase.verifySameHandle(tokenManager, client);
+            testCase.verifySameHandle(tokenClient, client);
             testCase.verifyEqual(client.AccessToken, "access-1");
             testCase.verifyEqual(client.PollCount, 0);
         end
@@ -175,11 +175,11 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.addTokenResponse(MException('MATLAB:webservices:HTTP400StatusCodeError', 'invalid_grant'));
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            tokenManager = testCase.verifyWarning(...
-                @() ebrains.getTokenManager(Interactive=false, AutoRenew=true), ...
+            tokenClient = testCase.verifyWarning(...
+                @() ebrains.iam.getTokenClient(Interactive=false, AutoRenew=true), ...
                 'EBRAINS:IAM:TokenExpired');
 
-            testCase.verifyEmpty(tokenManager);
+            testCase.verifyEmpty(tokenClient);
             testCase.verifyEqual(client.PollCount, 0);
         end
 
@@ -191,11 +191,11 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.addTokenResponse(MException('MATLAB:webservices:Timeout', 'timed out'));
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            tokenManager = testCase.verifyWarning(...
-                @() ebrains.getTokenManager(Interactive=false, AutoRenew=true), ...
-                'EBRAINS:GetTokenManager:RenewalFailed');
+            tokenClient = testCase.verifyWarning(...
+                @() ebrains.iam.getTokenClient(Interactive=false, AutoRenew=true), ...
+                'EBRAINS:IAM:RenewalFailed');
 
-            testCase.verifyEmpty(tokenManager);
+            testCase.verifyEmpty(tokenClient);
             testCase.verifyEqual(client.PollCount, 0);
         end
 
@@ -207,9 +207,9 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.addTokenResponse(testCase.makeTokenResponse("access-1"));
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            tokenManager = ebrains.getTokenManager(AutoRenew=true);
+            tokenClient = ebrains.iam.getTokenClient(AutoRenew=true);
 
-            testCase.verifySameHandle(tokenManager, client);
+            testCase.verifySameHandle(tokenClient, client);
             testCase.verifyEqual(client.PollCount, 0);
         end
 
@@ -219,10 +219,10 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.seedTokens("access-0", "refresh-0", -60);
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            tokenManager = testCase.verifyWarning(...
-                @() ebrains.getTokenManager(Interactive=false), 'EBRAINS:IAM:TokenExpired');
+            tokenClient = testCase.verifyWarning(...
+                @() ebrains.iam.getTokenClient(Interactive=false), 'EBRAINS:IAM:TokenExpired');
 
-            testCase.verifyEmpty(tokenManager);
+            testCase.verifyEmpty(tokenClient);
             testCase.verifyEmpty(client.TokenRequests);
         end
 
@@ -237,8 +237,8 @@ classdef GetTokenManagerTest < ebrains.test.iam.TokenClientTestCase
             client.seedTokens("access-0", "refresh-0", 7200);
             testCase.installSingleton(testCase.DeviceFlowSingletonName, client);
 
-            testCase.verifyError(@() ebrains.getTokenManager(Interactive=false), ...
-                'EBRAINS:GetTokenManager:Unauthenticated');
+            testCase.verifyError(@() ebrains.iam.getTokenClient(Interactive=false), ...
+                'EBRAINS:IAM:Unauthenticated');
         end
     end
 end

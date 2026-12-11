@@ -2,10 +2,11 @@ classdef MockOidcTransport < handle
     % MockOidcTransport - Canned identity-provider answers for token client mocks
     %
     % Mix this class into a subclass of a token client and forward the
-    % client's protected requestOpenIdConfiguration, requestToken, and
-    % showErrorDialog to the methods here. The mock then answers from
-    % queued responses instead of contacting EBRAINS IAM, and keeps every
-    % request and dialog for later assertions.
+    % client's protected requestOpenIdConfiguration, requestToken,
+    % showErrorDialog, and writeToClipboard to the methods here. The mock
+    % then answers from queued responses instead of contacting EBRAINS IAM,
+    % and keeps every request, dialog, and clipboard text for later
+    % assertions.
 
     properties
         OpenIdConfiguration = struct(...
@@ -15,6 +16,7 @@ classdef MockOidcTransport < handle
         TokenRequests = {}      % The form fields of every requestToken call
         ConfigurationRequestCount = 0
         ErrorDialogs = struct('Title', {}, 'Message', {})
+        ClipboardTexts string = string.empty(1, 0)  % Every text written to the clipboard
     end
 
     methods
@@ -49,6 +51,10 @@ classdef MockOidcTransport < handle
 
         function recordErrorDialog(obj, titleMessage, errorMessage)
             obj.ErrorDialogs(end+1) = struct('Title', string(titleMessage), 'Message', string(errorMessage));
+        end
+
+        function recordClipboardText(obj, text)
+            obj.ClipboardTexts(end+1) = string(text);
         end
     end
 end

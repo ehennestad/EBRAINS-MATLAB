@@ -1,19 +1,19 @@
-function tokenManager = getTokenManager(options)
-%getTokenManager - Get the token client that holds the EBRAINS token
-%   tokenManager = ebrains.getTokenManager() returns the token client to
-%   use for authenticated requests. The client credentials client is
+function tokenClient = getTokenClient(options)
+%getTokenClient - Get the token client that holds the EBRAINS token
+%   tokenClient = ebrains.iam.getTokenClient() returns the token client
+%   to use for authenticated requests. The client credentials client is
 %   returned when it can supply a valid access token. Otherwise the device
 %   flow client is returned, after logging in through the browser when it
 %   has no active token.
 %
-%   tokenManager = ebrains.getTokenManager(Interactive=false) never logs
-%   in. It returns the client credentials client when it can supply a
-%   valid access token, the device flow client when it has an active
+%   tokenClient = ebrains.iam.getTokenClient(Interactive=false) never
+%   logs in. It returns the client credentials client when it can supply
+%   a valid access token, the device flow client when it has an active
 %   token, and [] otherwise. The API clients call it this way unless the
 %   AutoLogin preference is true, so that a request is sent without a
 %   token when none is available.
 %
-%   tokenManager = ebrains.getTokenManager(AutoRenew=TF) also specifies
+%   tokenClient = ebrains.iam.getTokenClient(AutoRenew=TF) also specifies
 %   whether an expired device flow token is renewed with its refresh
 %   token before a login is considered. The renewal needs no user
 %   interaction. The default is the AutoRenew preference (see
@@ -27,14 +27,14 @@ function tokenManager = getTokenManager(options)
 %   Set the environment variable
 %   EBRAINS_MATLAB_FORCE_CLIENT_CREDENTIALS_OAUTH_FLOW to "true" to never
 %   use the device flow client. When the client credentials client cannot
-%   supply a token, ebrains.getTokenManager then raises an error, also
+%   supply a token, ebrains.iam.getTokenClient then raises an error, also
 %   with Interactive=false: a job that forces this flow is meant to
 %   authenticate with its credentials, and a request sent without a token
 %   would fail with advice to log in through the device flow instead.
 %
-%   See also login, logout, ebrains.getpref, ebrains.iam.OidcTokenClient,
-%   ebrains.iam.DeviceFlowTokenClient,
-%   ebrains.iam.ClientCredentialsFlowTokenClient
+%   See also ebrains.login, ebrains.logout, ebrains.copyToken,
+%   ebrains.getTokenInfo, ebrains.getpref, OidcTokenClient,
+%   DeviceFlowTokenClient, ClientCredentialsFlowTokenClient
 
     arguments
         options.Interactive (1,1) logical = true
@@ -43,49 +43,49 @@ function tokenManager = getTokenManager(options)
 
     tokenClient = ebrains.iam.ClientCredentialsFlowTokenClient.instance();
     if tokenClient.canProvideToken()
-        tokenManager = tokenClient;
         return
     end
 
     forceClientCredentialsFlow = getenv('EBRAINS_MATLAB_FORCE_CLIENT_CREDENTIALS_OAUTH_FLOW');
     if strcmpi(forceClientCredentialsFlow, "true")
         error(...
-            'EBRAINS:GetTokenManager:Unauthenticated', ...
-            ['Client Credentials token manager does not have an active access token. ', ...
+            'EBRAINS:IAM:Unauthenticated', ...
+            ['The Client Credentials token client does not have an active access token. ', ...
             'Please run ebrains.login using "Client Credentials" flow type and try again.'])
     end
 
     % Fall back to use DeviceFlowTokenClient
-    tokenManager = ebrains.iam.DeviceFlowTokenClient.instance();
+    tokenClient = ebrains.iam.DeviceFlowTokenClient.instance();
 
     % Renewing before hasActiveToken below means a token that is renewed
     % raises no warning that it has expired.
     if options.AutoRenew
         try
-            tokenManager.tryRenewToken();
+            tokenClient.tryRenewToken();
         catch exception
             % The renewal is a convenience: when it fails, for example
             % because the identity provider cannot be reached, the client
             % is left without an active token and is handled below like
             % any other. A request that needs no token then still goes out.
-            warning("EBRAINS:GetTokenManager:RenewalFailed", ...
+            warning("EBRAINS:IAM:RenewalFailed", ...
                 "Could not renew the EBRAINS access token: %s", exception.message)
         end
     end
 
-    if ~tokenManager.hasActiveToken()
+    if ~tokenClient.hasActiveToken()
         if ~options.Interactive
-            tokenManager = [];
+            tokenClient = [];
             return
         end
-        tokenManager.authenticate()
+        tokenClient.authenticate()
     end
 
-    % If token manager does not have a valid token after refresh, we throw error
-    if ~tokenManager.hasActiveToken()
+    % A login that completes without a valid token leaves nothing to
+    % authenticate a request with.
+    if ~tokenClient.hasActiveToken()
         error(...
-            'EBRAINS:GetTokenManager:TokenManagerNotFound', ...
-            ['Did not find a token manager with an active access token. ', ...
+            'EBRAINS:IAM:NoActiveToken', ...
+            ['Did not find a token client with an active access token. ', ...
             'Please run ebrains.login and try again'])
     end
 end

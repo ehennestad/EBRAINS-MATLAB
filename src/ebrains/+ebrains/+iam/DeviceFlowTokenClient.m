@@ -19,7 +19,7 @@ classdef DeviceFlowTokenClient < ebrains.iam.OidcTokenClient
 %       reset    - Delete the shared client
 %
 %   See also OidcTokenClient, ClientCredentialsFlowTokenClient,
-%   ebrains.login, ebrains.getTokenManager
+%   ebrains.login, getTokenClient
 
 % Details on the Device Authentication Flow
 % https://wiki.ebrains.eu/bin/view/Collabs/the-collaboratory/Documentation%20IAM/FAQ/Using%20the%20Device%20Authentication%20Flow/
