@@ -3,8 +3,8 @@ classdef (Abstract) OidcTokenClient < handle & matlab.mixin.CustomDisplay
 %   OidcTokenClient holds an access token for the EBRAINS identity
 %   provider and refreshes it when it expires. It cannot be created
 %   directly. Use the INSTANCE method of a subclass, each of which
-%   implements one authentication flow, or call AUTHENTICATE and
-%   getTokenManager from the ebrains namespace.
+%   implements one authentication flow, or call ebrains.login and
+%   ebrains.iam.getTokenClient.
 %
 %   A token found in the EBRAINS_TOKEN environment variable is loaded
 %   when a client is created. Such a token cannot be renewed by the
@@ -31,7 +31,7 @@ classdef (Abstract) OidcTokenClient < handle & matlab.mixin.CustomDisplay
 %       AccessToken - The access token, fetched or refreshed on demand
 %       ExpiresIn   - Time left until the access token expires
 %
-%   See also ebrains.login, ebrains.getTokenManager,
+%   See also ebrains.login, getTokenClient,
 %   DeviceFlowTokenClient, ClientCredentialsFlowTokenClient,
 %   ebrains.iam.enum.Scope
 

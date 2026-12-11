@@ -27,7 +27,7 @@ classdef LogoutTest < ebrains.test.iam.TokenClientTestCase
 
             ebrains.logout();
 
-            testCase.verifyEmpty(ebrains.getTokenManager(Interactive=false));
+            testCase.verifyEmpty(ebrains.iam.getTokenClient(Interactive=false));
         end
 
         function testWithoutClientsIsWarningFree(testCase)

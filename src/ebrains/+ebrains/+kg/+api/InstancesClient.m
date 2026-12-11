@@ -3,7 +3,7 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
 %   CLIENT = InstancesClient() creates a client for listing, retrieving,
 %   creating, updating, releasing and deleting metadata instances in the
 %   EBRAINS Knowledge Graph (KG). Requests are authenticated with the
-%   access token held by the EBRAINS token manager.
+%   access token held by the EBRAINS token client.
 %
 %   Every method accepts Server=SERVER to select the KG server. SERVER
 %   must be:

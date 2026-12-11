@@ -455,7 +455,7 @@ classdef BucketsClientTest < matlab.unittest.TestCase
         end
 
         function testNameWithDotSegmentIsRefusedBeforeTheTokenLookup(testCase, endpointCallWithDotSegment)
-            % The real client asks the token manager for the request header,
+            % The real client asks the token client for the request header,
             % which can refresh a token or start a login, so a name that is
             % refused anyway is refused before the header is built.
             testCase.verifyError(@() endpointCallWithDotSegment(testCase.Client), ...

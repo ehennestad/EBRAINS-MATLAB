@@ -25,7 +25,8 @@ function login(mode, options, oidcOptions)
 %   which is the default, uses no secret, and giving one without
 %   OAuthFlow="ClientCredentialsFlow" is an error.
 %
-%   See also logout, getTokenManager, ebrains.iam.enum.FlowType,
+%   See also logout, ebrains.iam.getTokenClient,
+%   ebrains.iam.enum.FlowType,
 %   ebrains.iam.DeviceFlowTokenClient,
 %   ebrains.iam.ClientCredentialsFlowTokenClient
 

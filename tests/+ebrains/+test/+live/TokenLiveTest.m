@@ -25,7 +25,7 @@ classdef TokenLiveTest < matlab.unittest.TestCase
 
     methods (Test, TestTags = {'LiveIntegration'})
         function testDecodesIssuerAndExpiryClaims(testCase)
-            token = ebrains.getTokenManager().AccessToken;
+            token = ebrains.iam.getTokenClient().AccessToken;
 
             payload = ebrains.internal.decode_jwt(char(token));
 
@@ -40,7 +40,7 @@ classdef TokenLiveTest < matlab.unittest.TestCase
         function testExpiryIsInTheFuture(testCase)
             % Reading AccessToken refreshes an expired token, so the token
             % it returns must still be valid.
-            token = ebrains.getTokenManager().AccessToken;
+            token = ebrains.iam.getTokenClient().AccessToken;
 
             expiration = ebrains.internal.get_token_expiration(char(token));
 
@@ -53,9 +53,9 @@ classdef TokenLiveTest < matlab.unittest.TestCase
             testCase.assumeFalse(isenv("EBRAINS_TOKEN") && strlength(getenv("EBRAINS_TOKEN")) > 0, ...
                 "The token client decoded its expiry from EBRAINS_TOKEN rather than a token response.")
 
-            tokenManager = ebrains.getTokenManager();
-            token = tokenManager.AccessToken;
-            clientTimeLeft = tokenManager.ExpiresIn;
+            tokenClient = ebrains.iam.getTokenClient();
+            token = tokenClient.AccessToken;
+            clientTimeLeft = tokenClient.ExpiresIn;
 
             decodedTimeLeft = ebrains.internal.get_token_expiration(char(token)) ...
                 - datetime("now", TimeZone="local");

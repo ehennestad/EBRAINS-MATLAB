@@ -6,7 +6,7 @@ classdef (Abstract) HttpClient < handle
 %   resolves the endpoint with ebrains.common.internal.buildApiUri, sends the
 %   request with sendRequest and reports a failed response with throwError.
 %
-%   A request carries an access token when ebrains.getTokenManager finds
+%   A request carries an access token when ebrains.iam.getTokenClient finds
 %   one. With the AutoLogin preference false (the default), no request
 %   starts a login, and a request is sent without a token when none is
 %   available. The Data Proxy answers requests without a token for public
@@ -106,12 +106,12 @@ classdef (Abstract) HttpClient < handle
             % for a request: public data needs no token, and a refusal of a
             % request without one is reported with a message that asks the
             % user to log in (see createResponseError).
-            tokenManager = ebrains.getTokenManager( ...
+            tokenClient = ebrains.iam.getTokenClient( ...
                 Interactive=ebrains.getpref("AutoLogin"));
-            if ~isempty(tokenManager)
+            if ~isempty(tokenClient)
                 % The Authorization field comes ready from the token
-                % manager, so the bare token is never handled here.
-                headers = [headers, tokenManager.getAuthHeaderField()];
+                % client, so the bare token is never handled here.
+                headers = [headers, tokenClient.getAuthHeaderField()];
             end
         end
 

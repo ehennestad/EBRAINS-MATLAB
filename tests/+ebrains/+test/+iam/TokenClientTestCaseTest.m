@@ -38,7 +38,7 @@ end
 
 function runTestThatSetsVariable(testCase)
 % runTestThatSetsVariable - Run a test that sets the forced flow variable to "true"
-    suite = matlab.unittest.TestSuite.fromMethod(?ebrains.test.GetTokenManagerTest, ...
+    suite = matlab.unittest.TestSuite.fromMethod(?ebrains.test.iam.GetTokenClientTest, ...
         "testErrorsWhenForcedClientCredentialsCannotAuthenticate");
     result = run(suite);
     testCase.assertTrue(result.Passed, "The test that sets the variable did not pass.");

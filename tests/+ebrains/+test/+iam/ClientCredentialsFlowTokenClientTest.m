@@ -104,7 +104,7 @@ classdef ClientCredentialsFlowTokenClientTest < ebrains.test.iam.TokenClientTest
         end
 
         function testInstanceTakesFirstCredentialsWithoutWarning(testCase)
-            % getTokenManager creates a client without credentials to look
+            % getTokenClient creates a client without credentials to look
             % for a token, which every API call does. Authenticating with
             % the client credentials flow afterwards gives that client its
             % credentials for the first time; it is not a change of them.
