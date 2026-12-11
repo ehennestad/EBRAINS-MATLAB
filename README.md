@@ -53,6 +53,8 @@ ebrains.login(OAuthFlow="ClientCredentialsFlow", ...
 ```
 `ebrains.logout()` removes the tokens held in the MATLAB session.
 
+`ebrains.getTokenInfo()` returns the claims of the access token as a struct, which shows the account you are logged in as. `ebrains.copyToken()` copies the access token to the clipboard for use outside MATLAB, for example in the `Authorization` header of a request sent from a terminal.
+
 > [!TIP]
 > You can also provide an access token via the environment variable `EBRAINS_TOKEN`. See [Running without a display](#running-without-a-display) for how it is used.
 

@@ -32,9 +32,9 @@ function tokenClient = getTokenClient(options)
 %   authenticate with its credentials, and a request sent without a token
 %   would fail with advice to log in through the device flow instead.
 %
-%   See also ebrains.login, ebrains.logout, ebrains.getpref,
-%   OidcTokenClient, DeviceFlowTokenClient,
-%   ClientCredentialsFlowTokenClient
+%   See also ebrains.login, ebrains.logout, ebrains.copyToken,
+%   ebrains.getTokenInfo, ebrains.getpref, OidcTokenClient,
+%   DeviceFlowTokenClient, ClientCredentialsFlowTokenClient
 
     arguments
         options.Interactive (1,1) logical = true

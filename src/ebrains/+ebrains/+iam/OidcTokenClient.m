@@ -38,8 +38,9 @@ classdef (Abstract) OidcTokenClient < handle & matlab.mixin.CustomDisplay
 % Developer note:
 %   Every request to the identity provider goes through one of the
 %   protected request methods (requestOpenIdConfiguration, requestToken),
-%   and the only dialog of this class through showErrorDialog, so that a
-%   test double can answer them without a network or a display.
+%   the only dialog of this class through showErrorDialog, and the
+%   clipboard through writeToClipboard, so that a test double can answer
+%   them without a network, a display or the clipboard of the session.
 
     properties (Abstract, Constant)
         FLOW_NAME (1,1) string  % Display name of the authentication flow
@@ -193,6 +194,12 @@ classdef (Abstract) OidcTokenClient < handle & matlab.mixin.CustomDisplay
         function showErrorDialog(~, titleMessage, errorMessage)
         %showErrorDialog - Show an error in a dialog box
             errordlg(errorMessage, titleMessage);
+        end
+
+        function writeToClipboard(~, text)
+        %writeToClipboard - Put text on the system clipboard
+
+            clipboard("copy", text)
         end
 
         function storeToken(obj, accessToken, expiresInSeconds)
@@ -461,10 +468,14 @@ classdef (Abstract) OidcTokenClient < handle & matlab.mixin.CustomDisplay
 
         function copyTokenToClipboard(obj)
         %copyTokenToClipboard - Copy the access token to the clipboard
-        %   copyTokenToClipboard(OBJ) copies the current access token to the
-        %   system clipboard without refreshing it.
+        %   copyTokenToClipboard(OBJ) copies the access token to the system
+        %   clipboard. The token is the value of the AccessToken property,
+        %   so it is fetched when the client has none and refreshed when it
+        %   has expired.
+        %
+        %   See also ebrains.copyToken
 
-            clipboard("copy", obj.AccessToken_)
+            obj.writeToClipboard(obj.AccessToken)
         end
     end
 

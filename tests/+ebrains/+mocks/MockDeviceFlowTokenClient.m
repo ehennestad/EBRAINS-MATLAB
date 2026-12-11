@@ -86,5 +86,9 @@ classdef MockDeviceFlowTokenClient < ebrains.iam.DeviceFlowTokenClient & ebrains
         function showErrorDialog(obj, titleMessage, errorMessage)
             obj.recordErrorDialog(titleMessage, errorMessage);
         end
+
+        function writeToClipboard(obj, text)
+            obj.recordClipboardText(text);
+        end
     end
 end
