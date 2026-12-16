@@ -649,9 +649,9 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
         end
 
         function result = listTypes(obj, requiredParams, optionalParams, serverOptions)
-        %listTypes - List the types available in a space
+        %listTypes - List the types that have instances in the KG
         %   RESULT = listTypes(OBJ) returns the types that have released
-        %   instances in the "dataset" space.
+        %   instances in any space the user may read.
         %
         %   RESULT = listTypes(OBJ,stage=STAGE) also specifies the stage to
         %   list types from. STAGE must be:
@@ -659,7 +659,8 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
         %       "IN_PROGRESS" - Instances that are still in progress.
         %
         %   RESULT = listTypes(OBJ,space=SPACE) also specifies the KG space to
-        %   list types from. The default is "dataset".
+        %   list types from, for example "dataset". The default is "", which
+        %   lists from every space the user may read.
         %
         %   RESULT = listTypes(...,Name=VALUE) also specifies one or more of
         %   the following:
@@ -676,7 +677,7 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
            arguments
                 obj (1,1) ebrains.kg.api.InstancesClient
                 requiredParams.stage (1,1) ebrains.kg.enum.KGStage = "RELEASED"
-                optionalParams.space (1,1) string {mustBeNonzeroLengthText} = "dataset"
+                optionalParams.space (1,1) string {mustBeNonmissing} = ""
                 optionalParams.withProperties         logical
                 optionalParams.withIncomingLinks      logical
                 optionalParams.from                   uint64
@@ -691,6 +692,11 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
             req = obj.initializeRequestMessage(OPERATION);
 
             % Process input parameters and build full api url
+            % The KG lists types from every readable space only when the
+            % request has no space parameter; an empty one matches no space.
+            if optionalParams.space == ""
+                optionalParams = rmfield(optionalParams, "space");
+            end
             apiURL = obj.buildApiURL(serverOptions.Server, ENDPOINT_PATH, requiredParams, optionalParams);
 
             resp = obj.sendRequest(req, apiURL); % matlab.net.http.HTTPOptions('SavePayload', true, 'ConvertResponse', false));
