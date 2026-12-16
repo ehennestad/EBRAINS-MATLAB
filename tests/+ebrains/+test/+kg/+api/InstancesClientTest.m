@@ -767,6 +767,36 @@ classdef InstancesClientTest < matlab.unittest.TestCase
             testCase.Client.verifyRequestURL(1, 'stage=RELEASED');
         end
         
+        function testListTypesNamesNoSpaceByDefault(testCase)
+            % Without a space parameter the KG lists every readable space.
+            testCase.Client.addResponse('OK', struct('data', []));
+            testCase.Client.addResponse('OK', struct('data', []));
+
+            testCase.Client.listTypes();
+            testCase.Client.listTypes(space="");
+
+            for i = 1:2
+                request = testCase.Client.getRequest(i);
+                testCase.verifyFalse(contains(string(request.URL.EncodedURI), "space="), ...
+                    'The request must not name a space')
+            end
+        end
+
+        function testListTypesWithSpace(testCase)
+            testCase.Client.addResponse('OK', struct('data', []));
+
+            testCase.Client.listTypes(space="myspace");
+
+            testCase.Client.verifyRequestURL(1, 'space=myspace');
+        end
+
+        function testListTypesRejectsMissingSpace(testCase)
+            testCase.verifyError( ...
+                @() testCase.Client.listTypes(space=string(missing)), ...
+                'MATLAB:validators:mustBeNonmissing');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
+        end
+
         function testListTypesRejectsAnyStage(testCase)
             testCase.verifyError(...
                 @() testCase.Client.listTypes(stage="ANY"), ...
