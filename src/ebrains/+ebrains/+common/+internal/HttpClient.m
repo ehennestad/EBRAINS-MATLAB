@@ -16,17 +16,31 @@ classdef (Abstract) HttpClient < handle
 %   ebrains.login. With AutoLogin true, a request without an
 %   available token opens the login first.
 %
-%   A request whose method is GET, HEAD, PUT or DELETE is sent again when
-%   the server answers 429 (Too Many Requests), 502 (Bad Gateway), 503
-%   (Service Unavailable) or 504 (Gateway Timeout), or when sending it
-%   times out (MATLAB:webservices:Timeout), up to MaxRetries times. The
+%   sendRequest sends a request again after a transient failure. Which
+%   failures count depends on the request:
+%
+%       GET, HEAD, and a request sent with IsReadOnly=true
+%           429 (Too Many Requests), 502 (Bad Gateway), 503 (Service
+%           Unavailable), 504 (Gateway Timeout), and a send that times
+%           out (MATLAB:webservices:Timeout)
+%       PUT, DELETE
+%           429 and 503
+%       Any other request, such as a POST or PATCH
+%           None; the request is sent once
+%
+%   With 429 and 503 the server refuses a request without carrying it
+%   out. A 502, a 504 or a timeout does not tell whether the request was
+%   carried out, and repeating some PUT and DELETE requests has an effect
+%   or reports a failure: a repeated copy of a bucket object queues a
+%   second copy, and a repeated delete is answered 404 (Not Found).
+%   Repeating a POST can create a second resource.
+%
+%   A request is sent again at most MaxRetries times, and at most once
+%   after a 504 or a timeout, since a request that takes the server
+%   longer than the time limit fails again when it is sent unchanged. The
 %   first retry waits RetryDelay seconds, and each further one twice as
-%   long as the one before. These methods leave the same state on the
-%   server however often a request is repeated. POST and PATCH requests
-%   are sent once, since repeating one can create a second resource,
-%   unless the method that sends one passes IsReadOnly=true to
-%   sendRequest, as a POST that only reads does (a bulk read or a query).
-%   Set MaxRetries to 0 to send every request once.
+%   long as the one before. Set MaxRetries to 0 to send every request
+%   once.
 %
 %   Subclasses set ErrorIdPrefix, which starts the identifier of every error
 %   thrown for a failed response: <ErrorIdPrefix>:<operation>:<status name>.
@@ -42,7 +56,13 @@ classdef (Abstract) HttpClient < handle
     end
 
     properties
-        % MaxRetries - How many times a GET, HEAD, PUT or DELETE request is sent again after a transient failure
+        % MaxRetries - Most times a request is sent again after a transient failure
+        %
+        % Requests that only read (GET, HEAD, and the POSTs sent with
+        % IsReadOnly=true) are sent again after 429, 502, 503, 504 or a
+        % timeout, though only once after a 504 or a timeout. PUT and
+        % DELETE requests are sent again after 429 and 503. Other
+        % requests are sent once. 0 turns retries off.
         MaxRetries (1,1) double {mustBeInteger, mustBeNonnegative} = 3
 
         % RetryDelay - Seconds to wait before the first retry; each further retry waits twice as long
@@ -50,15 +70,8 @@ classdef (Abstract) HttpClient < handle
     end
 
     properties (Constant, Access = private)
-        % Responses that say the server could not answer for now
-        RetryStatusCodes = [ ...
-            matlab.net.http.StatusCode.TooManyRequests, ...
-            matlab.net.http.StatusCode.BadGateway, ...
-            matlab.net.http.StatusCode.ServiceUnavailable, ...
-            matlab.net.http.StatusCode.GatewayTimeout]
-
-        % Methods whose effect on the server does not change when repeated
-        RetryMethods = ["GET", "HEAD", "PUT", "DELETE"]
+        % Most times a request is sent again after a 504 or a timeout
+        MAX_TIMEOUT_RETRIES = 1
     end
 
     properties (SetAccess = private)
@@ -80,10 +93,14 @@ classdef (Abstract) HttpClient < handle
         %   A request sent without httpOptions gets the options of
         %   getDefaultHttpOptions.
         %
-        %   response = obj.sendRequest(..., IsReadOnly=true) also retries
-        %   the request after a transient failure when its method is POST
-        %   or PATCH. Pass it only for a request that changes nothing on
-        %   the server.
+        %   A request that meets a transient failure is sent again by the
+        %   rules in the help of the class. The response returned, or the
+        %   timeout raised, is the one of the last attempt.
+        %
+        %   response = obj.sendRequest(..., IsReadOnly=true) says that the
+        %   request changes nothing on the server, so that it is retried
+        %   as a GET is. Pass it for a POST that only reads, such as a
+        %   bulk read or a query.
         %
         %   Sealed, so that a test double replaces only the transport
         %   (transmitRequest) and every request records whether it carried
@@ -102,24 +119,36 @@ classdef (Abstract) HttpClient < handle
 
             obj.LastSentRequestHasToken = ~isempty(request.getFields("Authorization"));
 
-            canRetry = options.IsReadOnly ...
-                || ismember(string(char(request.Method)), obj.RetryMethods);
-            numAttempts = 1 + canRetry * obj.MaxRetries;
-            for attempt = 1:numAttempts
-                isLastAttempt = attempt == numAttempts;
+            retryStatusCodes = getRetryStatusCodes(request, options.IsReadOnly);
+            numTimeouts = 0;
+            for numRetries = 0:obj.MaxRetries
+                sendError = MException.empty;
                 try
                     response = obj.transmitRequest(request, apiUri, httpOptions);
-                catch exception
-                    if isLastAttempt || exception.identifier ~= "MATLAB:webservices:Timeout"
-                        rethrow(exception)
+                    statusCode = response.StatusCode;
+                catch sendError
+                    if sendError.identifier ~= "MATLAB:webservices:Timeout"
+                        rethrow(sendError)
                     end
-                    pause(obj.RetryDelay * 2^(attempt - 1))
-                    continue
+                    % A timeout on this side and one at the gateway say the
+                    % same about the request, so both follow the same rules.
+                    statusCode = matlab.net.http.StatusCode.GatewayTimeout;
                 end
-                if isLastAttempt || ~ismember(response.StatusCode, obj.RetryStatusCodes)
-                    return
+
+                if statusCode == matlab.net.http.StatusCode.GatewayTimeout
+                    numTimeouts = numTimeouts + 1;
                 end
-                pause(obj.RetryDelay * 2^(attempt - 1))
+                canRetry = numRetries < obj.MaxRetries ...
+                    && numTimeouts <= obj.MAX_TIMEOUT_RETRIES ...
+                    && ismember(statusCode, retryStatusCodes);
+                if ~canRetry
+                    break
+                end
+                pause(obj.RetryDelay * 2^numRetries)
+            end
+
+            if ~isempty(sendError)
+                rethrow(sendError)
             end
         end
     end
@@ -289,5 +318,34 @@ classdef (Abstract) HttpClient < handle
         % getOptionsForRawResponse - Options that leave the response body unconverted
             httpOptions = matlab.net.http.HTTPOptions('ConvertResponse', false);
         end
+    end
+end
+
+function statusCodes = getRetryStatusCodes(request, isReadOnly)
+% getRetryStatusCodes - Statuses after which a request is sent again
+%
+%   A request that only reads can be repeated whether or not the server
+%   carried it out. A PUT or DELETE is repeated only when the status says
+%   that the server did not carry it out.
+
+    arguments
+        request (1,1) matlab.net.http.RequestMessage
+        isReadOnly (1,1) logical
+    end
+
+    refusedStatusCodes = [ ...
+        matlab.net.http.StatusCode.TooManyRequests, ...
+        matlab.net.http.StatusCode.ServiceUnavailable];
+    unknownOutcomeStatusCodes = [ ...
+        matlab.net.http.StatusCode.BadGateway, ...
+        matlab.net.http.StatusCode.GatewayTimeout];
+
+    method = string(char(request.Method));
+    if isReadOnly || ismember(method, ["GET", "HEAD"])
+        statusCodes = [refusedStatusCodes, unknownOutcomeStatusCodes];
+    elseif ismember(method, ["PUT", "DELETE"])
+        statusCodes = refusedStatusCodes;
+    else
+        statusCodes = matlab.net.http.StatusCode.empty;
     end
 end
