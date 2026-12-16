@@ -93,6 +93,30 @@ classdef InstancesClientTest < matlab.unittest.TestCase
             testCase.Client.verifyRequestURL(1, 'size=20');
         end
         
+        function testListInstancesNamesNoSpaceByDefault(testCase)
+            % Without a space parameter the KG lists every readable space.
+            testCase.Client.addResponse('OK', struct('data', []));
+            testCase.Client.addResponse('OK', struct('data', []));
+
+            testCase.Client.listInstances("https://openminds.om-i.org/types/Dataset");
+            testCase.Client.listInstances("https://openminds.om-i.org/types/Dataset", space="");
+
+            for i = 1:2
+                request = testCase.Client.getRequest(i);
+                testCase.verifyFalse(contains(string(request.URL.EncodedURI), "space="), ...
+                    'The request must not name a space')
+                testCase.Client.verifyRequestURL(i, 'stage=RELEASED');
+            end
+        end
+
+        function testListInstancesRejectsMissingSpace(testCase)
+            testCase.verifyError( ...
+                @() testCase.Client.listInstances( ...
+                    "https://openminds.om-i.org/types/Dataset", space=string(missing)), ...
+                'MATLAB:validators:mustBeNonmissing');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
+        end
+
         function testListInstancesServerError(testCase)
             % Arrange
             testCase.Client.addResponse('InternalServerError', ...
