@@ -141,15 +141,25 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
         function addTeamUser(obj, collabId, role, username)
         % addTeamUser - Add a user to the team of a collab
         %
-        %   client.addTeamUser(collabId, role, username) gives the user a
-        %   role in the collab. collabId is the name of the collab, as in
-        %   the name field of the collabs that searchCollabs returns. role
-        %   is "viewer", "editor" or "administrator".
+        %   client.addTeamUser(collabId, role, username) adds the user to
+        %   the team of the collab in the given role. collabId is the name
+        %   of the collab, as in the name field of the collabs that
+        %   searchCollabs returns. role is "viewer", "editor" or
+        %   "administrator". Use it for a user who is not in the team: a
+        %   request for a user who is can be refused, as described below,
+        %   which leaves the role as it was.
         %
-        %   The API documents these failures: 400 (Bad Request) when the
-        %   user does not exist, 403 (Forbidden) when the account sending
-        %   the request is not an administrator of the collab, and 404
-        %   (Not Found) when the collab does not exist.
+        %   A 403 (Forbidden) has several causes:
+        %       - The account sending the request is not an administrator
+        %         of the collab.
+        %       - The user is already in the team. The integration server,
+        %         wiki-int.ebrains.eu, then answers that the access token
+        %         was rejected, although the token is valid.
+        %       - The collab was created moments ago (see createCollab).
+        %
+        %   A 404 (Not Found) means that the collab does not exist or, on
+        %   the integration server, that the user does not exist. The API
+        %   description gives 400 (Bad Request) for an unknown user.
 
             arguments
                 obj (1,1) ebrains.collab.api.CollabsClient

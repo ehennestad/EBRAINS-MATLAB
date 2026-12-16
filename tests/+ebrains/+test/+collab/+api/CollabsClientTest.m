@@ -185,14 +185,17 @@ classdef CollabsClientTest < matlab.unittest.TestCase
         end
 
         function testAddTeamUserUnknownUser(testCase)
-            testCase.Client.addResponse('BadRequest', 'The specified user does not exist.');
+            % Answer of wiki-int.ebrains.eu for a username no account has, 2026-10-19
+            testCase.Client.addResponse('NotFound', struct('code', 404, ...
+                'description', 'Resource not found on IDM service'));
             testCase.verifyError(@() testCase.Client.addTeamUser("my-collab", "editor", "nobody"), ...
-                'EBRAINS:Collab:addTeamUser:BadRequest');
+                'EBRAINS:Collab:addTeamUser:NotFound');
         end
 
         function testAddTeamUserForbidden(testCase)
-            testCase.Client.addResponse('Forbidden', ...
-                'You must be an administrator of this collab to perform this action.');
+            % Answer of wiki-int.ebrains.eu for a user already in the team, 2026-10-19
+            testCase.Client.addResponse('Forbidden', struct('code', 403, ...
+                'description', 'Your access token was rejected, maybe invalid or expired.'));
             testCase.verifyError(@() testCase.Client.addTeamUser("my-collab", "editor", "jdoe"), ...
                 'EBRAINS:Collab:addTeamUser:Forbidden');
         end
