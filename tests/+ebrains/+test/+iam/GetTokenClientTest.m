@@ -240,5 +240,21 @@ classdef GetTokenClientTest < ebrains.test.iam.TokenClientTestCase
             testCase.verifyError(@() ebrains.iam.getTokenClient(Interactive=false), ...
                 'EBRAINS:IAM:Unauthenticated');
         end
+
+        function testReturnsTheClientOfTheEnvironment(testCase)
+            prodClient = ebrains.mocks.MockDeviceFlowTokenClient();
+            prodClient.seedTokens("access-prod", "refresh-prod", 7200);
+            testCase.installSingleton(testCase.DeviceFlowSingletonName, prodClient);
+
+            ebrains.useEnvironment("int")
+            intClient = ebrains.mocks.MockDeviceFlowTokenClient();
+            intClient.seedTokens("access-int", "refresh-int", 7200);
+            testCase.installSingleton(testCase.IntDeviceFlowSingletonName, intClient);
+
+            testCase.verifySameHandle(ebrains.iam.getTokenClient(), intClient);
+
+            ebrains.useEnvironment("prod")
+            testCase.verifySameHandle(ebrains.iam.getTokenClient(), prodClient);
+        end
     end
 end

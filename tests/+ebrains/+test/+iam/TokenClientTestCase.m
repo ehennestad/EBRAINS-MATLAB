@@ -18,6 +18,10 @@ classdef (Abstract) TokenClientTestCase < matlab.unittest.TestCase
         % under, which is the environment of the default preferences.
         DeviceFlowSingletonName = "IAM_DeviceFlow_Client_prod"
         ClientCredentialsSingletonName = "IAM_ClientCredentials_Client_prod"
+
+        % The name the device flow singleton of the "int" environment is
+        % stored under
+        IntDeviceFlowSingletonName = "IAM_DeviceFlow_Client_int"
     end
 
     methods (TestMethodSetup)

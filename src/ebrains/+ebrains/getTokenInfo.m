@@ -9,7 +9,8 @@ function info = getTokenInfo()
 %   The token comes from the token client that
 %   ebrains.iam.getTokenClient returns, so a login opens in the browser
 %   when there is no active token, and a token that has expired is
-%   renewed first.
+%   renewed first. The token client is that of the environment that the
+%   Environment preference names (see ebrains.useEnvironment).
 %
 %   The claims are decoded from the token held in MATLAB. The signature
 %   of the token is not verified.
@@ -19,7 +20,7 @@ function info = getTokenInfo()
 %       expiryTime = datetime(info.exp, ...
 %           ConvertFrom="posixtime", TimeZone="UTC")
 %
-%   See also copyToken, login, ebrains.iam.getTokenClient
+%   See also copyToken, login, useEnvironment, ebrains.iam.getTokenClient
 
     tokenClient = ebrains.iam.getTokenClient();
     info = ebrains.internal.decode_jwt(tokenClient.AccessToken);
