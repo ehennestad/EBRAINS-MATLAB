@@ -9,7 +9,7 @@ classdef TeamsClient < ebrains.common.internal.HttpClient
 %       client = ebrains.idm.api.TeamsClient();
 %       membership = client.getTeamMembership("my-collab", "editor");
 %
-%   See also ebrains.common.constant.IdmApiBaseUrl
+%   See also ebrains.idm.listTeamMembers, ebrains.common.constant.IdmApiBaseUrl
 
     properties (Constant, Access = protected)
         ErrorIdPrefix = "EBRAINS:Idm"

@@ -24,7 +24,7 @@ Lightweight MATLAB helpers and API clients for working with EBRAINS services: au
 - Sync a local folder to a bucket, or a bucket to a local folder, sending only new and changed files
 - Read, create, update, release, and delete Knowledge Graph instances, and run dynamic queries
 - Search collabs through the Collaboratory API
-- List the users, units and groups that hold a role in a collab through the Identity Management API
+- List the users, units and groups of a collab and their roles through the Identity Management API
 
 ## Requirements
 - MATLAB R2022b or newer. The virtual bucket browser (`ebrains.bucket.app.VirtualBucketBrowser`) needs R2023a or newer; the functions work on R2022b.
@@ -111,10 +111,9 @@ collabs = collabClient.searchCollabs(limit=50);
 
 ### 5) List the members of a collab
 ```matlab
-teamsClient = ebrains.idm.api.TeamsClient();
-membership = teamsClient.getTeamMembership("my-collab", "editor");
+members = ebrains.idm.listTeamMembers("my-collab");
 ```
-The first argument is the name of the collab and the second is the role: `"viewer"`, `"editor"` or `"administrator"`. The result has the fields `users`, `units` and `groups`.
+The argument is the name of the collab. The result is a table with one row per member and the variables `Name`, `Type` (`"user"`, `"unit"` or `"group"`) and `Role` (`"administrator"`, `"editor"` or `"viewer"`).
 
 More complete examples are in [`src/ebrains/examples`](src/ebrains/examples).
 
