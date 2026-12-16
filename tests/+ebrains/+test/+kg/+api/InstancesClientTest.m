@@ -495,6 +495,27 @@ classdef InstancesClientTest < matlab.unittest.TestCase
             testCase.Client.verifyRequestURL(1, '/release');
         end
         
+        %% unreleaseInstance Tests
+        function testUnreleaseInstanceSendsDeleteToRelease(testCase)
+            testCase.Client.addResponse('OK', struct());
+
+            testCase.Client.unreleaseInstance(testCase.TestData.identifier);
+
+            testCase.Client.verifyRequestMethod(1, 'DELETE');
+            testCase.Client.verifyRequestURL(1, ...
+                "/instances/" + testCase.TestData.identifier + "/release");
+        end
+
+        function testUnreleaseInstanceNormalizesIRI(testCase)
+            testCase.Client.addResponse('OK', struct());
+            iri = "https://kg.ebrains.eu/api/instances/" + testCase.TestData.identifier;
+
+            testCase.Client.unreleaseInstance(iri);
+
+            testCase.Client.verifyRequestURL(1, ...
+                "/instances/" + testCase.TestData.identifier + "/release");
+        end
+
         %% getReleaseStatus Tests
         function testGetReleaseStatusSuccess(testCase)
             % Arrange
@@ -868,6 +889,7 @@ classdef InstancesClientTest < matlab.unittest.TestCase
                 'deleteInstance',          {"id1"}; ...
                 'moveInstance',            {"id1", "newspace"}; ...
                 'releaseInstance',         {"id1"}; ...
+                'unreleaseInstance',       {"id1"}; ...
                 'getReleaseStatus',        {"id1"}; ...
                 'listTypes',               {}; ...
                 'getInstancesBulk',        {["id1", "id2"]} ...
