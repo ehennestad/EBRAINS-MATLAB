@@ -1,9 +1,9 @@
 classdef QueriesClient < ebrains.kg.api.base.BaseClient
 %QueriesClient - Client for the query endpoints of the KG Core API
-%   CLIENT = QueriesClient() creates a client for listing, storing and running
-%   the queries stored in the EBRAINS Knowledge Graph (KG). Requests are
-%   authenticated with the access token held by the EBRAINS token
-%   manager.
+%   CLIENT = QueriesClient() creates a client for listing, retrieving,
+%   storing and running queries in the EBRAINS Knowledge Graph (KG).
+%   Requests are authenticated with the access token held by the EBRAINS
+%   token client.
 %
 %   Every method accepts Server=SERVER to select the KG server. SERVER
 %   must be:
@@ -125,9 +125,17 @@ classdef QueriesClient < ebrains.kg.api.base.BaseClient
         %   private space.
         %
         %   RESULT = saveQuery(OBJ,IDENTIFIER,jsonldPayload) updates the query
-        %   already stored under IDENTIFIER. The KG requires SPACE only when
-        %   it creates the query, and refuses a SPACE other than the one an
+        %   already stored under IDENTIFIER. The update replaces each
+        %   top-level property that jsonldPayload holds, such as "meta" or
+        %   "structure", as a whole, and leaves the other properties of the
+        %   stored query as they are. The KG requires SPACE only when it
+        %   creates the query, and refuses a SPACE other than the one an
         %   existing query is stored in (409 Conflict).
+        %
+        %   jsonldPayload is JSON-LD text. A struct returned by getQuery can
+        %   not be encoded and saved again, because decoding changes JSON-LD
+        %   keys such as "@id". To store a copy of a query under a new
+        %   identifier, remove the "@id" of the original.
         %
         %   RESULT = saveQuery(...,Server=SERVER) also specifies the KG server
         %   to send the request to.
@@ -136,7 +144,7 @@ classdef QueriesClient < ebrains.kg.api.base.BaseClient
 
             arguments
                 obj (1,1) ebrains.kg.api.QueriesClient
-                identifier (1,1) string
+                identifier (1,1) string {mustBeNonzeroLengthText}
                 jsonldPayload (1,1) string {mustBeNonzeroLengthText}
                 optionalParams.space (1,1) string {mustBeNonzeroLengthText}
                 serverOptions.Server (1,1) ebrains.kg.enum.KGServer = "prod"

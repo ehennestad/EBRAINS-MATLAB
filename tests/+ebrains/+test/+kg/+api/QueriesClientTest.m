@@ -100,7 +100,6 @@ classdef QueriesClientTest < matlab.unittest.TestCase
                 'EBRAINS:KG_API:getQuery:NotFound');
         end
 
-        %% runDynamicQuery Tests
         %% saveQuery Tests
         function testSaveQueryPutsThePayloadInTheGivenSpace(testCase)
             stored = struct('x_id', 'https://kg.ebrains.eu/api/instances/q1');
@@ -137,13 +136,27 @@ classdef QueriesClientTest < matlab.unittest.TestCase
         end
 
         function testSaveQueryInAnotherSpaceIsAConflict(testCase)
-            testCase.Client.addResponse('Conflict', []);
+            reason = 'The query with this UUID already exists in a different space';
+            testCase.Client.addResponse('Conflict', ...
+                struct('error', struct('code', 409, 'message', reason)));
 
-            testCase.verifyError( ...
-                @() testCase.Client.saveQuery("q1", '{"@context":{}}', space="collab-other"), ...
-                'EBRAINS:KG_API:saveQuery:Conflict');
+            try
+                testCase.Client.saveQuery("q1", '{"@context":{}}', space="collab-other");
+                testCase.verifyFail('Expected error was not thrown');
+            catch ME
+                testCase.verifyEqual(ME.identifier, 'EBRAINS:KG_API:saveQuery:Conflict');
+                testCase.verifySubstring(ME.message, reason);
+            end
         end
 
+        function testSaveQueryRejectsEmptyIdentifier(testCase)
+            testCase.verifyError( ...
+                @() testCase.Client.saveQuery("", '{"@context":{}}', space="myspace"), ...
+                'MATLAB:validators:mustBeNonzeroLengthText');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
+        end
+
+        %% runDynamicQuery Tests
         function testRunDynamicQuerySuccess(testCase)
             testCase.Client.addResponse('OK', struct('data', {{'result1', 'result2'}}));
 
