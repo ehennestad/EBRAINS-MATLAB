@@ -6,7 +6,8 @@ classdef BaseClient < ebrains.common.internal.HttpClient
 %   ebrains.common.internal.HttpClient. Subclass it to write a KG API
 %   client; it has no public methods of its own.
 %
-%   See also ebrains.kg.api.InstancesClient, ebrains.kg.api.QueriesClient
+%   See also ebrains.kg.api.InstancesClient, ebrains.kg.api.QueriesClient,
+%   ebrains.kg.api.SpacesClient
 
     properties (Constant, Access = protected)
         ErrorIdPrefix = "EBRAINS:KG_API"  % Prefix of the identifiers of raised errors
