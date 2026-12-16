@@ -19,7 +19,7 @@
   Events from the host
     state     The bucket, the folder and every file with its state:
                 {bucketName, localFolder, prefix, label, isListed, listedAt,
-                 revealLabel, message, hasList,
+                 revealLabel, message, hasList, actions,
                  files: {path: [], state: [], localBytes: [], remoteBytes: [],
                          modified: []}}
               The page shows the bucket in place of the list of virtual
@@ -348,12 +348,15 @@
   .empty { padding: 48px 16px; text-align: center; color: var(--text-muted); }
   .more { padding: 12px 16px; color: var(--text-muted); }
 
-  /* The buttons go on to another row when the summary and they do not fit on one */
+  /* The buttons go on to another row when the summary and they do not fit on
+     one. The summary counts with a fixed width in that: its text changes
+     with the selection, and a footer that changed its height on a click
+     would move the rows under the pointer before a second click. */
   footer {
     display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 10px 16px;
     border-top: 1px solid var(--border); background: var(--bg);
   }
-  footer .summary { flex: 1 0 auto; max-width: 100%; color: var(--text-muted); overflow: hidden;
+  footer .summary { flex: 1 1 420px; min-width: 0; max-width: 100%; color: var(--text-muted); overflow: hidden;
                     white-space: nowrap; text-overflow: ellipsis; }
   footer .summary b { color: var(--text); font-weight: 600; }
   /* The buttons of the actions of the host sit in the row of the footer */
