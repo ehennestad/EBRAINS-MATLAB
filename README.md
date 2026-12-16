@@ -113,7 +113,7 @@ collabs = collabClient.searchCollabs(limit=50);
 ```matlab
 members = ebrains.idm.listTeamMembers("my-collab");
 ```
-The argument is the name of the collab. The result is a table with one row per member and the variables `Name`, `Type` (`"user"`, `"unit"` or `"group"`) and `Role` (`"administrator"`, `"editor"` or `"viewer"`).
+The argument is the name of the collab, not its title. A name that no collab has is reported as "Access Denied". The result is a table with one row per member and the variables `Name`, `Type` (`"user"`, `"unit"` or `"group"`) and `Role` (`"administrator"`, `"editor"` or `"viewer"`).
 
 More complete examples are in [`src/ebrains/examples`](src/ebrains/examples).
 

@@ -50,7 +50,8 @@ classdef TeamsClientTest < matlab.unittest.TestCase
         end
 
         function testGetTeamMembershipForbidden(testCase)
-            % Answer of idm.ebrains.eu on 2026-12-08 for a team that does not exist
+            % Answer of idm.ebrains.eu on 2026-12-08 for a team that does not
+            % exist, without its timestamp
             body = struct('statusCode', 403, 'message', 'Access Denied');
             testCase.Client.addResponse('Forbidden', body);
 

@@ -4,12 +4,15 @@ function members = listTeamMembers(teamName, options)
 %   Syntax:
 %       members = ebrains.idm.listTeamMembers(teamName) returns a table
 %       with one row per member of the team. The team of a collab has the
-%       name of the collab. The variables are
+%       name of the collab, which is not its title. The variables are
 %           Name : Username of a user, or name of a unit or group
 %           Type : "user", "unit" or "group"
 %           Role : "administrator", "editor" or "viewer"
 %       The rows are ordered by role, from administrator to viewer. The
 %       users that belong to a unit or group are not listed one by one.
+%
+%       A name that no team has is reported as "Access Denied", so check
+%       the spelling of the name when that error is raised.
 %
 %   Input Arguments
 %       teamName : Name of the team to list the members of

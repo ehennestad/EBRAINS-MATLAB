@@ -22,11 +22,12 @@ classdef TeamsClient < ebrains.common.internal.HttpClient
         %   membership = client.getTeamMembership(teamName, role) returns
         %   a struct with the fields users, units and groups. Each field
         %   lists the members that were given the role "viewer", "editor"
-        %   or "administrator" in the team.
+        %   or "administrator" in the team: a struct array, or [] when no
+        %   member of that type has the role.
         %
         %   The API answers 403 (Forbidden) for a team that does not
-        %   exist, as well as for a team the user may not read, so a
-        %   misspelled team name is reported as "Access Denied".
+        %   exist, so a misspelled team name is reported as "Access
+        %   Denied".
 
             arguments
                 obj (1,1) ebrains.idm.api.TeamsClient
