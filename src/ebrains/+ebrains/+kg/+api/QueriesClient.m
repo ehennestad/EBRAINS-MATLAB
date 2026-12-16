@@ -134,8 +134,12 @@ classdef QueriesClient < ebrains.kg.api.base.BaseClient
         %
         %   jsonldPayload is JSON-LD text. A struct returned by getQuery can
         %   not be encoded and saved again, because decoding changes JSON-LD
-        %   keys such as "@id". To store a copy of a query under a new
-        %   identifier, remove the "@id" of the original.
+        %   keys such as "@id". To save a stored query again, read it with
+        %   getQuery(...,RawOutput=true) and pass the JSON object under
+        %   "data", not the whole response. To store it as a copy under a
+        %   new identifier, also remove its "@id" and its
+        %   "http://schema.org/identifier": the KG refuses a payload that
+        %   holds an identifier of another instance (409 Conflict).
         %
         %   RESULT = saveQuery(...,Server=SERVER) also specifies the KG server
         %   to send the request to.
