@@ -140,9 +140,9 @@ classdef BucketsClientTest < matlab.unittest.TestCase
             testCase.verifyEmpty(request.RequestMessage.Body);
         end
 
-        function testDeleteBucketReturnsTheReplyOfTheEndpoint(testCase)
-            % The API spec gives the reply the fields failures and
-            % number_of_removals.
+        function testDeleteBucketReturnsAReplyWithoutFailures(testCase)
+            % data-proxy-int.ebrains.eu answers with the fields failures,
+            % an empty list, and number_of_removals.
             reply = struct('failures', [], 'number_of_removals', 3);
             testCase.Client.addResponse('OK', reply);
 
@@ -166,14 +166,24 @@ classdef BucketsClientTest < matlab.unittest.TestCase
             testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
         end
 
-        function testDeleteBucketSendsASlashInTheNameEncoded(testCase)
-            % Sent as a path separator, the "/" would make the request the
-            % deletion of the object "data" of the bucket "my-collab".
-            testCase.Client.addResponse('OK', struct('failures', [], 'number_of_removals', 0));
+        function testDeleteBucketRaisesTheFailuresOfTheReply(testCase)
+            % The API spec describes failures as a list of texts.
+            reply = jsondecode('{"failures": ["a.txt: 100% refused", "b.txt"], "number_of_removals": 1}');
+            testCase.Client.addResponse('OK', reply);
 
-            testCase.Client.deleteBucket("my-collab/data");
+            try
+                testCase.Client.deleteBucket("my-collab");
+                testCase.verifyFail('A reply with failures must raise an error.')
+            catch exception
+                testCase.verifyEqual(exception.identifier, 'EBRAINS:Bucket:BucketDeletionFailures');
+                testCase.verifySubstring(exception.message, 'a.txt: 100% refused; b.txt');
+            end
+        end
 
-            testCase.Client.verifyRequestURL(1, '/api/v1/buckets/my-collab%2Fdata');
+        function testDeleteBucketRefusesANameWithASlash(testCase)
+            testCase.verifyError(@() testCase.Client.deleteBucket("my-collab/data/"), ...
+                'EBRAINS:Bucket:SlashInBucketName');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
         end
 
         function testDeleteBucketValidationError(testCase)

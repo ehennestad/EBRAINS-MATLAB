@@ -104,18 +104,36 @@ classdef BucketsClient < ebrains.common.internal.HttpClient
         % deleteBucket - Delete a bucket
         %
         %   client.deleteBucket(bucketName) deletes the bucket with the
-        %   given name. The request goes to the Data Proxy only, so the
-        %   collab of the bucket is not part of it.
+        %   given name. The toolbox asks for no confirmation and cannot
+        %   restore a bucket. The integration server,
+        %   data-proxy-int.ebrains.eu, deletes an empty bucket; the effect
+        %   on a bucket that holds objects has not been observed. The
+        %   request goes to the Data Proxy only, so the collab of the
+        %   bucket is not part of it.
+        %
+        %   A name that contains "/" raises
+        %   EBRAINS:Bucket:SlashInBucketName before a request is sent. Use
+        %   deleteObject to delete an object or a folder of a bucket.
         %
         %   deleteResult = client.deleteBucket(bucketName) also returns
-        %   the reply of the endpoint. The API spec of the Data Proxy
-        %   describes it as a struct with the field failures, a list of
-        %   texts, and the field number_of_removals, a count that can be
-        %   empty.
+        %   the reply of the endpoint, a struct with the field failures, a
+        %   list of texts, and the field number_of_removals, a count that
+        %   can be empty according to the API spec. A reply whose failures
+        %   are not empty raises EBRAINS:Bucket:BucketDeletionFailures
+        %   with the texts.
 
             arguments
                 obj (1,1) ebrains.bucket.api.BucketsClient
                 bucketName (1,1) string {mustBeNonzeroLengthText}
+            end
+
+            % DELETE /buckets/<bucket>/<name> is the request that deletes
+            % an object or a folder, so a "/" names one of these and not a
+            % bucket.
+            if contains(bucketName, "/")
+                error('EBRAINS:Bucket:SlashInBucketName', ...
+                    ['The bucket name "%s" contains "/". Give the name of the bucket alone, or use ' ...
+                     'deleteObject to delete an object or a folder of a bucket.'], bucketName)
             end
 
             apiUri = obj.buildApiUri(["buckets", bucketName]);
@@ -124,6 +142,13 @@ classdef BucketsClient < ebrains.common.internal.HttpClient
 
             if response.StatusCode ~= "OK"
                 obj.throwError("deleteBucket", response)
+            end
+
+            failures = string(response.Body.Data.failures);
+            if ~isempty(failures)
+                error('EBRAINS:Bucket:BucketDeletionFailures', ...
+                    'The Data Proxy reported failures of the deletion of bucket "%s": %s', ...
+                    bucketName, join(failures, "; "))
             end
 
             % Returned only when asked for, so that a call without a
