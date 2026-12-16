@@ -131,6 +131,21 @@ classdef HttpClientTest < matlab.unittest.TestCase
             testCase.verifyEqual(testCase.Client.getRequestCount(), 3);
         end
 
+        function testEachRetryWaitsTwiceAsLong(testCase)
+            testCase.Client.RetryDelay = 0.05;
+            for i = 1:4
+                testCase.Client.addResponse('ServiceUnavailable', struct());
+            end
+
+            testCase.dispatchMethod("GET");
+
+            sentTimes = cellfun(@(request) request.Timestamp, testCase.Client.RequestHistory);
+            waitedSeconds = seconds(diff(sentTimes));
+            % Only lower bounds, since a busy machine can wait longer
+            shortestWaits = 0.9*[0.05, 0.1, 0.2];
+            testCase.verifyGreaterThanOrEqual(waitedSeconds, shortestWaits);
+        end
+
         function testGatewayTimeoutIsRetriedOnce(testCase)
             testCase.Client.RetryDelay = 0;
             for i = 1:4

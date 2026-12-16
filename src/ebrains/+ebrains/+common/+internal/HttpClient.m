@@ -28,12 +28,12 @@ classdef (Abstract) HttpClient < handle
 %       Any other request, such as a POST or PATCH
 %           None; the request is sent once
 %
-%   With 429 and 503 the server refuses a request without carrying it
-%   out. A 502, a 504 or a timeout does not tell whether the request was
-%   carried out, and repeating some PUT and DELETE requests has an effect
-%   or reports a failure: a repeated copy of a bucket object queues a
-%   second copy, and a repeated delete is answered 404 (Not Found).
-%   Repeating a POST can create a second resource.
+%   A 429 or 503 means that the server did not handle the request. A 502,
+%   a 504 or a timeout does not tell whether the request was carried out,
+%   and repeating some PUT and DELETE requests has an effect or reports a
+%   failure: a repeated copy of a bucket object queues a second copy, and
+%   a repeated delete is answered 404 (Not Found). Repeating a POST can
+%   create a second resource.
 %
 %   A request is sent again at most MaxRetries times, and at most once
 %   after a 504 or a timeout, since a request that takes the server
