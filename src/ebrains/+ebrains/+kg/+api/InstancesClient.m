@@ -49,7 +49,9 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
         %       "IN_PROGRESS" - Instances that are still in progress.
         %
         %   RESULT = listInstances(OBJ,TYPE,space=SPACE) also specifies the KG
-        %   space to list from. The default is "dataset".
+        %   space to list from. The default is "dataset". With space="", the
+        %   request names no space, and the KG lists the instances of TYPE in
+        %   every space the user may read.
         %
         %   RESULT = listInstances(...,Name=VALUE) also specifies the return
         %   options and one or more of the following:
@@ -68,7 +70,7 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
                 obj (1,1) ebrains.kg.api.InstancesClient
                 type  (1,1) string
                 requiredParams.stage (1,1) ebrains.kg.enum.KGStage = "RELEASED"
-                requiredParams.space (1,1) string {mustBeNonzeroLengthText} = "dataset"
+                requiredParams.space (1,1) string = "dataset"
                 optionalParams.?ebrains.kg.query.ReturnOptions
                 optionalParams.searchByLabel          string
                 optionalParams.filterProperty         string
@@ -87,6 +89,11 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
 
             % Process input parameters and build full api url
             requiredParams.type = ebrains.kg.api.internal.ensureExpandedTypeName(type);
+            % The KG lists across every readable space when the request
+            % has no space parameter.
+            if requiredParams.space == ""
+                requiredParams = rmfield(requiredParams, "space");
+            end
             apiURL = obj.buildApiURL(serverOptions.Server, ENDPOINT_PATH, requiredParams, optionalParams);
 
             if responseOptions.RawOutput
