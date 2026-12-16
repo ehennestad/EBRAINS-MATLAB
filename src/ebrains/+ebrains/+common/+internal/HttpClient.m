@@ -23,7 +23,9 @@ classdef (Abstract) HttpClient < handle
 %   first retry waits RetryDelay seconds, and each further one twice as
 %   long as the one before. These methods leave the same state on the
 %   server however often a request is repeated. POST and PATCH requests
-%   are sent once, since repeating one can create a second resource.
+%   are sent once, since repeating one can create a second resource,
+%   unless the method that sends one passes IsReadOnly=true to
+%   sendRequest, as a POST that only reads does (a bulk read or a query).
 %   Set MaxRetries to 0 to send every request once.
 %
 %   Subclasses set ErrorIdPrefix, which starts the identifier of every error
@@ -72,11 +74,16 @@ classdef (Abstract) HttpClient < handle
     end
 
     methods (Sealed, Access = protected)
-        function response = sendRequest(obj, request, apiUri, httpOptions)
+        function response = sendRequest(obj, request, apiUri, httpOptions, options)
         % sendRequest - Send a request and return the response
         %
         %   A request sent without httpOptions gets the options of
         %   getDefaultHttpOptions.
+        %
+        %   response = obj.sendRequest(..., IsReadOnly=true) also retries
+        %   the request after a transient failure when its method is POST
+        %   or PATCH. Pass it only for a request that changes nothing on
+        %   the server.
         %
         %   Sealed, so that a test double replaces only the transport
         %   (transmitRequest) and every request records whether it carried
@@ -86,6 +93,7 @@ classdef (Abstract) HttpClient < handle
                 request (1,1) matlab.net.http.RequestMessage
                 apiUri (1,1) matlab.net.URI
                 httpOptions matlab.net.http.HTTPOptions = matlab.net.http.HTTPOptions.empty
+                options.IsReadOnly (1,1) logical = false
             end
 
             if isempty(httpOptions)
@@ -94,7 +102,8 @@ classdef (Abstract) HttpClient < handle
 
             obj.LastSentRequestHasToken = ~isempty(request.getFields("Authorization"));
 
-            canRetry = ismember(string(char(request.Method)), obj.RetryMethods);
+            canRetry = options.IsReadOnly ...
+                || ismember(string(char(request.Method)), obj.RetryMethods);
             numAttempts = 1 + canRetry * obj.MaxRetries;
             for attempt = 1:numAttempts
                 isLastAttempt = attempt == numAttempts;

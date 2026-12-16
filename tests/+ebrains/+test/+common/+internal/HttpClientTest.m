@@ -66,6 +66,7 @@ classdef HttpClientTest < matlab.unittest.TestCase
 
         function testEachTransientStatusIsRetried(testCase)
             testCase.Client.RetryDelay = 0;
+            testCase.Client.MaxRetries = 4;
             for status = ["TooManyRequests", "BadGateway", "ServiceUnavailable", "GatewayTimeout"]
                 testCase.Client.addResponse(char(status), '');
             end
@@ -112,6 +113,19 @@ classdef HttpClientTest < matlab.unittest.TestCase
                 testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.ServiceUnavailable);
                 testCase.verifyEqual(testCase.Client.getRequestCount(), 1, method);
             end
+        end
+
+        function testReadOnlyPostIsRetried(testCase)
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.addResponse('ServiceUnavailable', '');
+            testCase.Client.addResponse('OK', struct());
+
+            request = testCase.Client.buildRequest("POST");
+            response = testCase.Client.dispatch(request, ...
+                matlab.net.URI("https://example.org/instancesByIds"), IsReadOnly=true);
+
+            testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.OK);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 2);
         end
 
         function testOtherFailureStatusIsNotRetried(testCase)

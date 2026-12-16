@@ -26,8 +26,14 @@ classdef MockHttpClient < ebrains.common.internal.HttpClient & ebrains.mocks.Moc
             request = obj.initializeRequestMessage(method, JSONPayload=jsonPayload);
         end
 
-        function response = dispatch(obj, request, apiUri)
-            response = obj.sendRequest(request, apiUri);
+        function response = dispatch(obj, request, apiUri, options)
+            arguments
+                obj (1,1) ebrains.mocks.MockHttpClient
+                request (1,1) matlab.net.http.RequestMessage
+                apiUri (1,1) matlab.net.URI
+                options.IsReadOnly (1,1) logical = false
+            end
+            response = obj.sendRequest(request, apiUri, IsReadOnly=options.IsReadOnly);
         end
 
         function exception = buildError(obj, operationName, response, options)

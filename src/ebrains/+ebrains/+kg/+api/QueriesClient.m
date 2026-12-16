@@ -168,7 +168,9 @@ classdef QueriesClient < ebrains.kg.api.base.BaseClient
             apiURL = appendRestrictToSpaces(apiURL, repeatedParams);
             apiURL = appendFilterParameters(apiURL, filterOptions.QueryParameters);
 
-            resp = obj.sendRequest(req, apiURL);
+            % The query is posted because it is the body of the request;
+            % running it reads and changes nothing.
+            resp = obj.sendRequest(req, apiURL, IsReadOnly=true);
 
             if resp.StatusCode == "OK"
                 result = resp.Body.Data.data;

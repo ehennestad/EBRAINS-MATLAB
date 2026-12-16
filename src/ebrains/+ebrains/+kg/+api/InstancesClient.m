@@ -762,10 +762,13 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
             requiredParams = struct('stage', stage);
             fullApiURL = obj.buildApiURL(server, ENDPOINT_PATH, requiredParams, optionalParams);
 
+            % The identifiers are posted because they are the body of the
+            % request; the request only reads.
             if raw
-                response = obj.sendRequest(req, fullApiURL, obj.getOptionsForRawResponse());
+                response = obj.sendRequest(req, fullApiURL, ...
+                    obj.getOptionsForRawResponse(), IsReadOnly=true);
             else
-                response = obj.sendRequest(req, fullApiURL);
+                response = obj.sendRequest(req, fullApiURL, IsReadOnly=true);
             end
 
             if response.StatusCode ~= "OK"
