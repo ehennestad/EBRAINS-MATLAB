@@ -23,7 +23,7 @@ classdef (Abstract) HttpClient < handle
 %   token is needed and no request reaches a server.
 %
 %   See also ebrains.kg.api.base.BaseClient, ebrains.bucket.api.BucketsClient,
-%   ebrains.collab.api.CollabsClient
+%   ebrains.collab.api.CollabsClient, ebrains.idm.api.TeamsClient
 
     properties (Abstract, Constant, Access = protected)
         ErrorIdPrefix (1,1) string
