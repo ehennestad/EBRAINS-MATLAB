@@ -182,12 +182,10 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
 
         function result = createNewInstance(obj, payloadJson, requiredParams, optionalParams, serverOptions)
         %createNewInstance - Create an instance with a generated id
-        %   RESULT = createNewInstance(OBJ,payloadJson) creates an instance
-        %   from the JSON-LD document payloadJson in the "dataset" space and
-        %   returns the decoded response body.
-        %
-        %   RESULT = createNewInstance(OBJ,payloadJson,space=SPACE) also
-        %   specifies the KG space to create the instance in.
+        %   RESULT = createNewInstance(OBJ,payloadJson,space=SPACE) creates
+        %   an instance from the JSON-LD document payloadJson in the KG space
+        %   SPACE and returns the decoded response body. SPACE is required;
+        %   "myspace" is the user's private space.
         %
         %   RESULT = createNewInstance(...,Name=VALUE) also specifies the return
         %   options and one or more of the following:
@@ -200,12 +198,14 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
             arguments
                 obj (1,1) ebrains.kg.api.InstancesClient
                 payloadJson       (1,1) string {mustBeNonzeroLengthText}
-                requiredParams.space                  (1,1) string {mustBeNonzeroLengthText} = "dataset"
+                requiredParams.space                  (1,1) string {mustBeNonzeroLengthText}
                 optionalParams.?ebrains.kg.query.ReturnOptions
                 optionalParams.returnIncomingLinks    logical
                 optionalParams.incomingLinksPageSize  int64
                 serverOptions.Server (1,1) ebrains.kg.enum.KGServer = "prod"
             end
+
+            assertHasSpace(requiredParams)
 
             OPERATION = "POST";
             ENDPOINT_PATH = "/instances";
@@ -224,13 +224,11 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
 
         function result = createNewInstanceWithId(obj, identifier, payloadJson, requiredParams, optionalParams, serverOptions)
         %createNewInstanceWithId - Create an instance with a given id
-        %   RESULT = createNewInstanceWithId(OBJ,IDENTIFIER,payloadJson)
+        %   RESULT = createNewInstanceWithId(OBJ,IDENTIFIER,payloadJson,space=SPACE)
         %   creates an instance with the UUID or full KG instance IRI
-        %   IDENTIFIER from the JSON-LD document payloadJson in the "dataset"
-        %   space and returns the decoded response body.
-        %
-        %   RESULT = createNewInstanceWithId(...,space=SPACE) also specifies
-        %   the KG space to create the instance in.
+        %   IDENTIFIER from the JSON-LD document payloadJson in the KG space
+        %   SPACE and returns the decoded response body. SPACE is required;
+        %   "myspace" is the user's private space.
         %
         %   RESULT = createNewInstanceWithId(...,Name=VALUE) also specifies
         %   the return options and one or more of the following:
@@ -244,12 +242,14 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
                 obj (1,1) ebrains.kg.api.InstancesClient
                 identifier (1,1) string
                 payloadJson       (1,1) string {mustBeNonzeroLengthText}
-                requiredParams.space                  (1,1) string {mustBeNonzeroLengthText} = "dataset"
+                requiredParams.space                  (1,1) string {mustBeNonzeroLengthText}
                 optionalParams.?ebrains.kg.query.ReturnOptions
                 optionalParams.returnIncomingLinks    logical
                 optionalParams.incomingLinksPageSize  int64
                 serverOptions.Server (1,1) ebrains.kg.enum.KGServer = "prod"
             end
+
+            assertHasSpace(requiredParams)
 
             identifier = ebrains.kg.api.internal.normalizeIdentifiers(identifier);
 
@@ -829,5 +829,18 @@ function advice = getAdviceForMissingIds(searchedStages)
     else
         advice = sprintf("They were not found in stage %s. Please try stage %s instead.", ...
             searched, strjoin(string(otherStages), " or "));
+    end
+end
+
+function assertHasSpace(requiredParams)
+% assertHasSpace - Raise an error when no space is given for a new instance
+%
+%   An arguments block cannot make a name-value argument required, and
+%   the KG needs to be told where to store a new instance.
+
+    if ~isfield(requiredParams, "space")
+        error("EBRAINS:KG_API:MissingSpace", ...
+            "Specify the KG space to create the instance in, for example " + ...
+            "space=""myspace"" for your private space.")
     end
 end
