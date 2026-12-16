@@ -4,7 +4,9 @@ function writeBucketInfo(rootFolder, bucketName, prefix, listedTime)
 %   ebrains.bucket.internal.metadata.writeBucketInfo(rootFolder,
 %   bucketName, prefix, listedTime) writes .ebrains/bucket.json of the
 %   folder, creating .ebrains if needed. listedTime is when the manifest
-%   was made from a listing, or NaT if it never was. Fields of an existing
+%   was made from a listing, or NaT if it never was. The file also names
+%   the current environment (see ebrains.useEnvironment) unless that is
+%   "prod", which a file without the field stands for. Fields of an existing
 %   file that this toolbox does not write are kept, but go through
 %   jsondecode and jsonencode, which can change their form: null becomes
 %   [], a list of one number becomes the number, and a name that is not a
@@ -32,6 +34,13 @@ function writeBucketInfo(rootFolder, bucketName, prefix, listedTime)
     data.listed_at = NaN;
     if ~isnat(listedTime)
         data.listed_at = ebrains.bucket.internal.metadata.formatTimes(listedTime);
+    end
+
+    environment = ebrains.getpref("Environment");
+    if environment ~= ebrains.common.enum.Environment.PROD
+        data.environment = environment.Name;
+    elseif isfield(data, "environment")
+        data = rmfield(data, "environment");
     end
 
     ebrains.bucket.internal.metadata.writeTextFile(filePath, ...

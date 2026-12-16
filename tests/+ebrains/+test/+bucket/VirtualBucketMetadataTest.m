@@ -25,7 +25,12 @@ classdef VirtualBucketMetadataTest < matlab.unittest.TestCase
             "PrefixWithDrive", '{"format_version": 1, "bucket": "b", "prefix": "C:/set/", "listed_at": null}', ...
             "NoListedAt", '{"format_version": 1, "bucket": "b", "prefix": ""}', ...
             "ListedAtWithOffset", '{"format_version": 1, "bucket": "b", "prefix": "", "listed_at": "2024-01-02T03:04:05+00:00"}', ...
-            "ListedAtOnFebruary30", '{"format_version": 1, "bucket": "b", "prefix": "", "listed_at": "2024-02-30T00:00:00Z"}')
+            "ListedAtOnFebruary30", '{"format_version": 1, "bucket": "b", "prefix": "", "listed_at": "2024-02-30T00:00:00Z"}', ...
+            "UnknownEnvironment", '{"format_version": 1, "bucket": "b", "prefix": "", "listed_at": null, "environment": "bogus"}', ...
+            "EnvironmentNotText", '{"format_version": 1, "bucket": "b", "prefix": "", "listed_at": null, "environment": 1}')
+
+        % The environment a folder is made in, and the one it is then used in
+        EnvironmentPair = struct("ProdInInt", ["prod", "int"], "IntInProd", ["int", "prod"])
 
         % Texts of a manifest whose only times are of a day that does not exist
         ManifestOfImpossibleDates = struct( ...
@@ -38,6 +43,7 @@ classdef VirtualBucketMetadataTest < matlab.unittest.TestCase
 
     methods (TestMethodSetup)
         function setUp(testCase)
+            testCase.applyFixture(ebrains.test.fixtures.PreferencesFixture());
             testCase.Client = ebrains.mocks.MockBucketsClient();
             folderFixture = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             testCase.Folder = string(folderFixture.Folder);
@@ -109,6 +115,25 @@ classdef VirtualBucketMetadataTest < matlab.unittest.TestCase
             text = fileread(fullfile(testCase.Folder, ".ebrains", "bucket.json"));
             testCase.verifySubstring(text, '"listed_at": null');
             testCase.verifyTrue(isnat(ebrains.bucket.internal.metadata.readBucketInfo(testCase.Folder).ListedTime));
+        end
+
+        function testBucketInfoOfProdHasNoEnvironment(testCase)
+            ebrains.bucket.internal.metadata.writeBucketInfo(testCase.Folder, "my-bucket", "");
+
+            data = jsondecode(fileread(fullfile(testCase.Folder, ".ebrains", "bucket.json")));
+            testCase.verifyFalse(isfield(data, "environment"));
+            info = ebrains.bucket.internal.metadata.readBucketInfo(testCase.Folder);
+            testCase.verifyEqual(info.Environment, ebrains.common.enum.Environment.PROD);
+        end
+
+        function testBucketInfoOfIntNamesTheEnvironment(testCase)
+            ebrains.useEnvironment("int")
+            ebrains.bucket.internal.metadata.writeBucketInfo(testCase.Folder, "my-bucket", "");
+
+            data = jsondecode(fileread(fullfile(testCase.Folder, ".ebrains", "bucket.json")));
+            testCase.verifyEqual(data.environment, 'int');
+            info = ebrains.bucket.internal.metadata.readBucketInfo(testCase.Folder);
+            testCase.verifyEqual(info.Environment, ebrains.common.enum.Environment.INT);
         end
 
         function testNewerFormatVersionIsRefused(testCase)
@@ -390,6 +415,33 @@ classdef VirtualBucketMetadataTest < matlab.unittest.TestCase
             testCase.verifyError(@() ebrains.bucket.sync.fromBucket("my-bucket", testCase.Folder, ...
                 Client=testCase.Client, Verbose=false), 'EBRAINS:Bucket:Sync:OtherBucket');
             testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
+        end
+
+        function testFolderOfOtherEnvironmentIsRefusedBeforeListing(testCase, EnvironmentPair)
+            ebrains.useEnvironment(EnvironmentPair(1))
+            ebrains.bucket.internal.metadata.writeBucketInfo(testCase.Folder, "my-bucket", "");
+            ebrains.useEnvironment(EnvironmentPair(2))
+
+            testCase.verifyError(@() ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, ...
+                Client=testCase.Client), 'EBRAINS:Bucket:OtherBucket');
+            testCase.verifyError(@() ebrains.bucket.sync.fromBucket("my-bucket", testCase.Folder, ...
+                Client=testCase.Client, Verbose=false), 'EBRAINS:Bucket:Sync:OtherBucket');
+            testCase.verifyError(@() ebrains.bucket.sync.toBucket(testCase.Folder, "my-bucket", Delete=true, ...
+                Client=testCase.Client, Verbose=false), 'EBRAINS:Bucket:Sync:OtherBucket');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
+        end
+
+        function testIntFolderIsUpdatedInInt(testCase)
+            ebrains.useEnvironment("int")
+            addListing(testCase.Client, "a.txt", 3);
+            ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, Client=testCase.Client)
+            addListing(testCase.Client, ["a.txt", "b.txt"], [3, 3]);
+
+            ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, Client=testCase.Client)
+
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "b.txt")));
+            info = ebrains.bucket.internal.metadata.readBucketInfo(testCase.Folder);
+            testCase.verifyEqual(info.Environment, ebrains.common.enum.Environment.INT);
         end
 
         function testDryRunOfOtherBucketShowsPlanWithRefusal(testCase)

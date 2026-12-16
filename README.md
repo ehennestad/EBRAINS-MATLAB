@@ -125,6 +125,8 @@ More complete examples are in [`src/ebrains/examples`](src/ebrains/examples).
 ## Integration environment
 EBRAINS has an integration environment for testing beside the production environment. `ebrains.useEnvironment("int")` switches the current MATLAB session to it: logins then go to `iam-int.ebrains.eu`, collab requests to `wiki-int.ebrains.eu` and bucket requests to `data-proxy-int.ebrains.eu`. `ebrains.useEnvironment("prod")` switches back. To keep an environment for later sessions, save it with `ebrains.setpref(Environment="int")`. An environment set with `ebrains.useEnvironment` takes precedence over the saved one until MATLAB closes.
 
+A virtual bucket belongs to the environment it was made in, and the browser, `ebrains.bucket.createVirtualBucket` and the sync functions refuse it in the other one. For `int`, the environment is written in `.ebrains/bucket.json` of the folder; a file without it stands for `prod`.
+
 The toolbox keeps one login per environment, and `ebrains.logout()` removes them all. A token in `EBRAINS_TOKEN` is used in whichever environment is current. The Knowledge Graph clients work in the `prod` environment only: the `Server` option of each method selects between the Knowledge Graph servers of that environment, and a request made in `int` raises an error.
 
 ## Running without a display

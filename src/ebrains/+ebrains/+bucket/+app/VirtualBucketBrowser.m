@@ -12,6 +12,8 @@ classdef VirtualBucketBrowser < handle
 %       ebrains.bucket.app.VirtualBucketBrowser(localFolder) opens the
 %       virtual bucket in localFolder. Its folder .ebrains says which
 %       bucket it stands for (see ebrains.bucket.internal.metadata.folderName).
+%       A virtual bucket is opened, updated and downloaded from only in the
+%       environment it was made in (see ebrains.useEnvironment).
 %
 %       ebrains.bucket.app.VirtualBucketBrowser() opens the list of the
 %       virtual buckets of the user instead, from which one is opened (see
@@ -156,6 +158,9 @@ classdef VirtualBucketBrowser < handle
     end
 
     properties (Access = private)
+        % Environment - The EBRAINS environment the virtual bucket belongs to
+        Environment (1,1) ebrains.common.enum.Environment
+
         Client ebrains.bucket.api.BucketsClient
         Downloader function_handle
         Opener function_handle
@@ -346,8 +351,9 @@ classdef VirtualBucketBrowser < handle
                 end
                 bucketInfo = struct("BucketName", options.BucketName, ...
                     "Prefix", ebrains.bucket.internal.normalizePrefix(prefix), ...
-                    "ListedTime", NaT(TimeZone="UTC"));
-            elseif options.BucketName ~= "" || ~isempty(options.Prefix)
+                    "ListedTime", NaT(TimeZone="UTC"), ...
+                    "Environment", ebrains.getpref("Environment"));
+            else
                 % A bucket or prefix that is left out is that of the folder
                 bucketName = bucketInfo.BucketName;
                 if options.BucketName ~= ""
@@ -384,6 +390,7 @@ classdef VirtualBucketBrowser < handle
             app.BucketName = bucketInfo.BucketName;
             app.LocalFolder = ebrains.bucket.internal.absoluteFolderPath(localFolder);
             app.Prefix = bucketInfo.Prefix;
+            app.Environment = bucketInfo.Environment;
             app.ListedTime = bucketInfo.ListedTime;
             app.IsListed = false;
             app.IsListedInSession = false;
@@ -465,6 +472,17 @@ classdef VirtualBucketBrowser < handle
                     'No virtual bucket is open. Open one from the list first.')
             end
         end
+
+        function assertEnvironmentIsCurrent(app)
+        % assertEnvironmentIsCurrent - Raise an error if the bucket belongs to another environment
+        %
+        %   The environment can be switched while the browser is open, and
+        %   the requests go to the servers of the current one.
+            refusal = ebrains.bucket.internal.metadata.otherEnvironmentRefusal(app.Environment);
+            if refusal ~= ""
+                error('EBRAINS:Bucket:OtherBucket', '%s', refusal)
+            end
+        end
     end
 
     methods
@@ -477,6 +495,7 @@ classdef VirtualBucketBrowser < handle
         %   that one written into since the last scan is kept. Local files
         %   with data that the bucket does not have are kept.
             app.assertBucketIsOpen()
+            app.assertEnvironmentIsCurrent()
             restoreControls = app.setBusy();  %#ok<NASGU>
             progressDialog = app.ProgressDialog(app.UIFigure, Title="Update from bucket", ...
                 Message=sprintf("Counting the objects of bucket ""%s""...", app.BucketName), ...
@@ -656,6 +675,7 @@ classdef VirtualBucketBrowser < handle
 
         function downloadPaths(app, paths)
         % downloadPaths - Download the files of the given paths that are online only or differ
+            app.assertEnvironmentIsCurrent()
             % The files may have been edited since the last scan
             app.rescanPaths(paths)
             files = app.Files(ismember(app.Files.Path, paths), :);
@@ -959,6 +979,7 @@ classdef VirtualBucketBrowser < handle
 
         function openBucketOnline(app)
         % openBucketOnline - Show the page of the bucket in the Collaboratory in a web browser
+            app.assertEnvironmentIsCurrent()
             app.Opener(ebrains.bucket.internal.buildBucketViewURL(app.BucketName))
         end
 

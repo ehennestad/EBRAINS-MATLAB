@@ -542,6 +542,27 @@ classdef VirtualBucketBrowserTest < matlab.unittest.TestCase
             testCase.verifyEqual(testCase.App.Files.State, "downloaded");
         end
 
+        function testFolderOfOtherEnvironmentIsRefused(testCase)
+            ebrains.bucket.internal.metadata.writeBucketInfo(testCase.Folder, "my-bucket", "");
+            ebrains.useEnvironment("int")
+
+            testCase.verifyError(@() ebrains.bucket.app.VirtualBucketBrowser(testCase.Folder, ...
+                Client=testCase.Client, Visible="off"), 'EBRAINS:Bucket:OtherBucket');
+        end
+
+        function testOpenBucketIsNotUsedInOtherEnvironment(testCase)
+            testCase.openWithTwoPlaceholders()
+            ebrains.useEnvironment("int")
+
+            testCase.verifyError(@() testCase.App.updateFromBucket(), 'EBRAINS:Bucket:OtherBucket');
+            sendPageEvent("download", "a.txt")
+            sendPageEvent("openOnline")
+
+            testCase.verifySize(testCase.Alerts, [2, 2]);
+            testCase.verifyEmpty(testCase.OpenedURL);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
+        end
+
         function testOtherBucketIsRefused(testCase)
             testCase.openApp(testCase.Folder);
             delete(testCase.App)

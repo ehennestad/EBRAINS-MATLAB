@@ -3,10 +3,12 @@ function message = otherBucketRefusal(info, bucketName, prefix)
 %
 %   message = ebrains.bucket.internal.metadata.otherBucketRefusal(info,
 %   bucketName, prefix) returns "" when info, as readBucketInfo returns
-%   it, is empty or names bucketName and prefix. Otherwise it returns a
-%   message that says which bucket the folder is a virtual bucket of: a
-%   sync or a listing of another bucket or folder would mix the objects
-%   of two buckets in it.
+%   it, is empty or names bucketName, prefix and the current environment
+%   (see ebrains.useEnvironment). Otherwise it returns a message that says
+%   which bucket or environment the folder belongs to: a sync or a listing
+%   of another one would mix the objects of two buckets in it.
+%
+%   See also ebrains.bucket.internal.metadata.otherEnvironmentRefusal
 
     arguments
         info struct
@@ -16,11 +18,15 @@ function message = otherBucketRefusal(info, bucketName, prefix)
 
     message = "";
     prefix = ebrains.bucket.internal.normalizePrefix(prefix);
-    if isempty(info) || (info.BucketName == bucketName && info.Prefix == prefix)
+    if isempty(info)
         return
     end
-    message = "The folder is a virtual bucket of " + describe(info.BucketName, info.Prefix) + ...
-        ", not of " + describe(bucketName, prefix) + ".";
+    if info.BucketName ~= bucketName || info.Prefix ~= prefix
+        message = "The folder is a virtual bucket of " + describe(info.BucketName, info.Prefix) + ...
+            ", not of " + describe(bucketName, prefix) + ".";
+        return
+    end
+    message = ebrains.bucket.internal.metadata.otherEnvironmentRefusal(info.Environment);
 end
 
 function text = describe(bucketName, prefix)
