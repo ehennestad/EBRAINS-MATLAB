@@ -791,6 +791,42 @@ classdef BucketFunctionsTest < matlab.unittest.TestCase
             testCase.verifyNumElements(listFileNames(testCase.ResumeFolder), 1);
         end
 
+        function testUploadFileDoesNotResumeTheUploadOfAnotherEnvironment(testCase)
+            % An upload id is known only to the Data Proxy that gave it.
+            testCase.applyFixture(ebrains.test.fixtures.PreferencesFixture());
+            sourceFile = makeSourceFile(testCase, testCase.FileSize);
+            upload = @() ebrains.bucket.uploadFile("my-bucket", "data/big.bin", sourceFile, ...
+                MultipartThreshold=2^20, PartSize=testCase.PartSize, ResumeFolder=testCase.ResumeFolder, ...
+                DisplayMode="Command Window", Client=testCase.Client, ...
+                Uploader=ebrains.mocks.SpyUploader().asFunction());
+            interruptUploadAfterFirstPart(testCase, sourceFile, "data/big.bin");
+            prodManifest = listFileNames(testCase.ResumeFolder);
+
+            % In "int", a new upload is started and completed
+            ebrains.useEnvironment("int")
+            testCase.Client.reset();
+            queueMultipartResponses(testCase.Client, 3, "int-upload");
+            upload()
+
+            request = testCase.Client.getRequest(1);
+            testCase.verifyEqual(string(request.URL.EncodedURI), ...
+                "https://data-proxy-int.ebrains.eu/api/v1/buckets/my-bucket/data/big.bin/multipart");
+            testCase.Client.verifyRequestURL(2, '/data/big.bin/multipart/int-upload/1');
+            testCase.verifyEqual(listFileNames(testCase.ResumeFolder), prodManifest);
+
+            % Back in "prod", the first request is for part 2 of the interrupted upload
+            ebrains.useEnvironment("prod")
+            testCase.Client.reset();
+            testCase.Client.addResponse('OK', struct('url', 'https://store.example.org/part/2'));
+            testCase.Client.addResponse('OK', struct('url', 'https://store.example.org/part/3'));
+            testCase.Client.addResponse('OK', struct());
+            upload()
+
+            testCase.Client.verifyRequestURL(1, ...
+                'https://data-proxy.ebrains.eu/api/v1/buckets/my-bucket/data/big.bin/multipart/upload-1/2');
+            testCase.verifyEmpty(listFileNames(testCase.ResumeFolder));
+        end
+
         function testUploadFileStartsOverWhenTheProxyNoLongerKnowsTheUpload(testCase)
             % A 404 from the part-URL request for the recorded upload id
             % is the one sign that the upload is gone from the Data Proxy.
