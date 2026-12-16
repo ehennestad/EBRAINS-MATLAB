@@ -76,6 +76,7 @@ classdef VirtualBucketBrowserTest < matlab.unittest.TestCase
 
     methods (TestMethodSetup)
         function setUp(testCase)
+            testCase.applyFixture(ebrains.test.fixtures.PreferencesFixture());
             testCase.Client = ebrains.mocks.MockBucketsClient();
             folderFixture = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             testCase.Folder = string(folderFixture.Folder);
