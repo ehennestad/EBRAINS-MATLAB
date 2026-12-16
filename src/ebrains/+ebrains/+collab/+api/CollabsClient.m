@@ -80,23 +80,31 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
         %   client.createCollab(name, title) creates a collab with the
         %   given name and title. The name is the id of the collab in its
         %   URL and in the paths of the API. The request fails with 409
-        %   (Conflict) when a collab with that name exists.
+        %   (Conflict) when a collab with that name exists, and also when
+        %   a collab with that title exists: a title is unique across the
+        %   whole Collaboratory, not only among your own collabs (seen on
+        %   the integration server, wiki-int.ebrains.eu).
         %
         %   client.createCollab(name, title, Name=Value) also sets fields
-        %   of the request body. A field that is not given is left out of
-        %   the request:
+        %   of the request body:
         %       description - Description of the collab
         %       drive       - Whether the collab gets a drive
         %       chat        - Whether the collab gets a chat
         %       public      - Whether the collab is public
+        %   A field that is not given is left out of the request, and the
+        %   service decides its value. The API documents no default for
+        %   drive, chat and public, so give public when the visibility of
+        %   the collab matters.
         %
-        %   The Collaboratory can answer 403 (Forbidden) to a request for
-        %   the new collab for some seconds after it is created. A request
-        %   that follows createCollab directly may therefore need to be
-        %   repeated.
+        %   The integration server answers 403 (Forbidden) to a request
+        %   for the new collab for some seconds after it is created. A
+        %   request that follows createCollab directly may therefore need
+        %   to be repeated. searchCollabs can leave the new collab out for
+        %   longer than those seconds.
         %
-        %   The documentation of the API asks for a token with the scopes
-        %   clb.wiki.read and/or clb.wiki.write.
+        %   Creating a collab needs a token with the scope clb.wiki.write,
+        %   which the device flow requests by default (see
+        %   ebrains.iam.enum.Scope).
 
             arguments
                 obj (1,1) ebrains.collab.api.CollabsClient
