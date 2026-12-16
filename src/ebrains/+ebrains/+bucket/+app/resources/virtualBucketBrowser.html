@@ -55,7 +55,8 @@
               bucket, which the page sends with no paths. The page shows
               the actions as buttons after its own, in the order given,
               and those of scope "selection" also in the menus of files
-              and folders.
+              and folders. From the menu of a folder in the tree, the paths
+              are all the files below that folder.
     buckets   The list of the virtual buckets of the user, which the page
               shows in place of a bucket until one is opened:
                 {root, separator,
@@ -347,11 +348,12 @@
   .empty { padding: 48px 16px; text-align: center; color: var(--text-muted); }
   .more { padding: 12px 16px; color: var(--text-muted); }
 
+  /* The buttons go on to another row when the summary and they do not fit on one */
   footer {
-    display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 10px 16px;
     border-top: 1px solid var(--border); background: var(--bg);
   }
-  footer .summary { flex: 1; color: var(--text-muted); min-width: 0; overflow: hidden;
+  footer .summary { flex: 1 0 auto; max-width: 100%; color: var(--text-muted); overflow: hidden;
                     white-space: nowrap; text-overflow: ellipsis; }
   footer .summary b { color: var(--text); font-weight: 600; }
   /* The buttons of the actions of the host sit in the row of the footer */
@@ -641,6 +643,7 @@ function receiveState(state) {
     const exists = key.startsWith("d:") ? folders.has(path) : files.some((file) => file.path === path);
     if (!exists) view.selected.delete(key);
   }
+  renderActions();
   renderAll();
 }
 
@@ -776,7 +779,6 @@ function renderAll() {
   $("localFolder").textContent = "\u200E" + meta.localFolder + "\u200E";
   $("localFolder").title = meta.localFolder;
   $("revealLabel").textContent = meta.revealLabel || "Show in folder";
-  renderActions();
   renderTree();
   renderBreadcrumb();
   renderTable();
@@ -1251,7 +1253,8 @@ function hideMenu() {
 }
 
 function fileMenuItems() {
-  const states = new Set(selectedFiles().map((file) => file.state));
+  const selection = selectedFiles();
+  const states = new Set(selection.map((file) => file.state));
   const single = view.selected.size === 1 ? [...view.selected][0] : null;
   return [
     { label: "Download", icon: "i-download", disabled: !(states.has("online_only") || states.has("differs")),
@@ -1262,7 +1265,7 @@ function fileMenuItems() {
     { label: "Open", icon: "i-open", disabled: !single, run: () => openRow(single) },
     { label: meta.revealLabel || "Show in folder", icon: "i-folder-open", disabled: view.selected.size === 0,
       run: () => host.send("reveal", { paths: [[...view.selected][0].slice(2)] }) },
-    ...selectionActionItems(selectedPaths()),
+    ...selectionActionItems(selection.map((file) => file.path)),
   ];
 }
 
