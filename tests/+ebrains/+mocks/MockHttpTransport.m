@@ -39,6 +39,20 @@ classdef MockHttpTransport < handle
             obj.CannedResponses{end+1} = response;
         end
 
+        function addError(obj, exception)
+            % Queue an error to be thrown by the next sendRequest call, as
+            % a failure to send the request (a timeout, say) is
+            %
+            % Syntax:
+            %   mockClient.addError(MException(identifier, message))
+
+            arguments
+                obj
+                exception (1,1) MException
+            end
+            obj.CannedResponses{end+1} = exception;
+        end
+
         function reset(obj)
             % Clear all canned responses and request history
             obj.CannedResponses = {};
@@ -120,6 +134,9 @@ classdef MockHttpTransport < handle
             if obj.CurrentResponseIndex <= numel(obj.CannedResponses)
                 response = obj.CannedResponses{obj.CurrentResponseIndex};
                 obj.CurrentResponseIndex = obj.CurrentResponseIndex + 1;
+                if isa(response, 'MException')
+                    throw(response)
+                end
             else
                 error('MockHttpTransport:NoMoreResponses', ...
                     'No more canned responses available. Added %d, requested %d', ...

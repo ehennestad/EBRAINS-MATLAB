@@ -16,6 +16,16 @@ classdef (Abstract) HttpClient < handle
 %   ebrains.login. With AutoLogin true, a request without an
 %   available token opens the login first.
 %
+%   A request whose method is GET, HEAD, PUT or DELETE is sent again when
+%   the server answers 429 (Too Many Requests), 502 (Bad Gateway), 503
+%   (Service Unavailable) or 504 (Gateway Timeout), or when sending it
+%   times out (MATLAB:webservices:Timeout), up to MaxRetries times. The
+%   first retry waits RetryDelay seconds, and each further one twice as
+%   long as the one before. These methods leave the same state on the
+%   server however often a request is repeated. POST and PATCH requests
+%   are sent once, since repeating one can create a second resource.
+%   Set MaxRetries to 0 to send every request once.
+%
 %   Subclasses set ErrorIdPrefix, which starts the identifier of every error
 %   thrown for a failed response: <ErrorIdPrefix>:<operation>:<status name>.
 %
@@ -27,6 +37,26 @@ classdef (Abstract) HttpClient < handle
 
     properties (Abstract, Constant, Access = protected)
         ErrorIdPrefix (1,1) string
+    end
+
+    properties
+        % MaxRetries - How many times a GET, HEAD, PUT or DELETE request is sent again after a transient failure
+        MaxRetries (1,1) double {mustBeInteger, mustBeNonnegative} = 3
+
+        % RetryDelay - Seconds to wait before the first retry; each further retry waits twice as long
+        RetryDelay (1,1) double {mustBeNonnegative} = 1
+    end
+
+    properties (Constant, Access = private)
+        % Responses that say the server could not answer for now
+        RetryStatusCodes = [ ...
+            matlab.net.http.StatusCode.TooManyRequests, ...
+            matlab.net.http.StatusCode.BadGateway, ...
+            matlab.net.http.StatusCode.ServiceUnavailable, ...
+            matlab.net.http.StatusCode.GatewayTimeout]
+
+        % Methods whose effect on the server does not change when repeated
+        RetryMethods = ["GET", "HEAD", "PUT", "DELETE"]
     end
 
     properties (SetAccess = private)
@@ -63,7 +93,25 @@ classdef (Abstract) HttpClient < handle
             end
 
             obj.LastSentRequestHasToken = ~isempty(request.getFields("Authorization"));
-            response = obj.transmitRequest(request, apiUri, httpOptions);
+
+            canRetry = ismember(string(char(request.Method)), obj.RetryMethods);
+            numAttempts = 1 + canRetry * obj.MaxRetries;
+            for attempt = 1:numAttempts
+                isLastAttempt = attempt == numAttempts;
+                try
+                    response = obj.transmitRequest(request, apiUri, httpOptions);
+                catch exception
+                    if isLastAttempt || exception.identifier ~= "MATLAB:webservices:Timeout"
+                        rethrow(exception)
+                    end
+                    pause(obj.RetryDelay * 2^(attempt - 1))
+                    continue
+                end
+                if isLastAttempt || ~ismember(response.StatusCode, obj.RetryStatusCodes)
+                    return
+                end
+                pause(obj.RetryDelay * 2^(attempt - 1))
+            end
         end
     end
 
