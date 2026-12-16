@@ -33,7 +33,7 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
 %       getReleaseStatus        - Get the release status of an instance
 %       listTypes               - List the types available in a space
 %
-%   See also QueriesClient, ebrains.kg.enum.KGServer,
+%   See also QueriesClient, SpacesClient, ebrains.kg.enum.KGServer,
 %   ebrains.kg.enum.KGStage, ebrains.kg.query.ReturnOptions
 
     methods
