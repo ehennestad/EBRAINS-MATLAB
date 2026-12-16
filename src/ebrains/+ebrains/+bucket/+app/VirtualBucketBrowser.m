@@ -497,7 +497,9 @@ classdef VirtualBucketBrowser < handle
                     ProgressFcn=@(nListed, ~) progress.update(nListed));
             catch exception
                 delete(closeDialog)
-                if exception.identifier ~= "EBRAINS:Bucket:ListingCancelled"
+                % The window can be closed while a request waits to be sent
+                % again, and then there is nothing left to show a message on
+                if isvalid(app) && exception.identifier ~= "EBRAINS:Bucket:ListingCancelled"
                     app.alert(exception.message, "Could not list the bucket")
                 end
                 return
