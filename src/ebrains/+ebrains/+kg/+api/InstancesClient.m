@@ -29,6 +29,7 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
 %       deleteInstance          - Delete an instance
 %       moveInstance            - Move an instance to another space
 %       releaseInstance         - Release an instance
+%       unreleaseInstance       - Withdraw the released version of an instance
 %       getReleaseStatus        - Get the release status of an instance
 %       listTypes               - List the types available in a space
 %
@@ -475,6 +476,39 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
                 result = resp.Body.Data.data;
             else
                 obj.throwError("releaseInstance", resp, serverOptions.Server)
+            end
+        end
+
+        function unreleaseInstance(obj, identifier, serverOptions)
+        %unreleaseInstance - Withdraw the released version of an instance
+        %   unreleaseInstance(OBJ,IDENTIFIER) removes the released version of
+        %   the instance IDENTIFIER, a UUID or a full KG instance IRI. The
+        %   instance itself stays in its space as a draft (stage
+        %   "IN_PROGRESS"), and can be released again with releaseInstance.
+        %   A failed request, for example one for an instance that does not
+        %   exist, raises an error.
+        %
+        %   unreleaseInstance(...,Server=SERVER) also specifies the KG server
+        %   to send the request to.
+
+            arguments
+                obj (1,1) ebrains.kg.api.InstancesClient
+                identifier (1,1) string
+                serverOptions.Server (1,1) ebrains.kg.enum.KGServer = "prod"
+            end
+
+            identifier = ebrains.kg.api.internal.normalizeIdentifiers(identifier);
+
+            OPERATION = "DELETE";
+            ENDPOINT_PATH = "/instances/" + identifier + "/release";
+
+            req = obj.initializeRequestMessage(OPERATION);
+
+            apiURL = obj.buildApiURL(serverOptions.Server, ENDPOINT_PATH, struct.empty, struct.empty);
+            resp = obj.sendRequest(req, apiURL);
+
+            if resp.StatusCode ~= "OK"
+                obj.throwError("unreleaseInstance", resp, serverOptions.Server)
             end
         end
 
