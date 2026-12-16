@@ -5,6 +5,12 @@ classdef QueriesClient < ebrains.kg.api.base.BaseClient
 %   authenticated with the access token held by the EBRAINS token
 %   manager.
 %
+%   A request is sent again after a 429, 502, 503 or 504 response or a
+%   timeout, at most MaxRetries times (default 3; 0 turns retries off) and
+%   at most once after a 504 or a timeout. The first retry waits RetryDelay
+%   seconds (default 1), and each further one twice as long as the one
+%   before.
+%
 %   Every method accepts Server=SERVER to select the KG server. SERVER
 %   must be:
 %       "prod"    - (default) The production server.
