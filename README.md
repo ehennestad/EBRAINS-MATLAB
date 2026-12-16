@@ -114,8 +114,6 @@ collabClient.createCollab("my-collab", "My collab")
 
 The integration server of the Collaboratory answers 403 (Forbidden) to a request for a new collab for some seconds after it is created, so a request that follows `createCollab` directly may need to be repeated. `searchCollabs` can leave the new collab out for longer than those seconds.
 
-The requests go to the Collaboratory server of the `Environment` preference. `ebrains.useEnvironment("int")` switches the current MATLAB session to the integration environment: logins then go to `iam-int.ebrains.eu`, collab requests to `wiki-int.ebrains.eu` and bucket requests to `data-proxy-int.ebrains.eu`. `ebrains.useEnvironment("prod")` switches back. The toolbox keeps one login per environment. The Knowledge Graph clients work in the `prod` environment only: the `Server` option of each method selects between the Knowledge Graph servers of that environment, and a request made in `int` raises an error.
-
 ### 5) List the members of a collab
 ```matlab
 members = ebrains.idm.listTeamMembers("my-collab");
@@ -124,10 +122,15 @@ The argument is the name of the collab, not its title. A name that no collab has
 
 More complete examples are in [`src/ebrains/examples`](src/ebrains/examples).
 
+## Integration environment
+EBRAINS has an integration environment for testing beside the production environment. `ebrains.useEnvironment("int")` switches the current MATLAB session to it: logins then go to `iam-int.ebrains.eu`, collab requests to `wiki-int.ebrains.eu` and bucket requests to `data-proxy-int.ebrains.eu`. `ebrains.useEnvironment("prod")` switches back. To keep an environment for later sessions, save it with `ebrains.setpref(Environment="int")`.
+
+The toolbox keeps one login per environment, and `ebrains.logout()` removes them all. A token in `EBRAINS_TOKEN` is used in whichever environment is current. The Knowledge Graph clients work in the `prod` environment only: the `Server` option of each method selects between the Knowledge Graph servers of that environment, and a request made in `int` raises an error.
+
 ## Running without a display
 Scheduled jobs and CI runners have no browser to log in with and no screen for progress dialogs. Three settings cover that:
 
-- **`EBRAINS_TOKEN`** holds an access token to use instead of logging in. It is used while it is valid. The toolbox cannot renew it, so once it expires, requests fall back to logging in with the device flow.
+- **`EBRAINS_TOKEN`** holds an access token to use instead of logging in. It is used while it is valid. The toolbox cannot renew it, so once it expires, requests fall back to logging in with the device flow. It is used in whichever environment is current, whichever one issued it: with a valid `prod` token in the variable, requests made in `int` send that token to the `int` servers, and `ebrains.login()` returns without logging in.
 - **`EBRAINS_MATLAB_FORCE_CLIENT_CREDENTIALS_OAUTH_FLOW`** set to `"true"` makes that fallback an error instead: when there is neither a client credentials login nor a valid `EBRAINS_TOKEN`, an unattended job fails rather than waits for a browser login nobody will complete.
 - **`DisplayMode="Command Window"`**, an option of `ebrains.bucket.uploadFile` and `ebrains.bucket.downloadFile`, prints transfer progress instead of opening a dialog.
 

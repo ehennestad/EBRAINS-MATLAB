@@ -15,8 +15,9 @@ classdef Environment
 %       CollabHost    - Host of the Collaboratory
 %       DataProxyHost - Host of the Data Proxy
 %
-%   The Knowledge Graph has no server in the "int" environment, and its
-%   clients raise an error there (see ebrains.kg.api.base.BaseClient).
+%   The toolbox has no Knowledge Graph server for the "int" environment,
+%   and the Knowledge Graph clients raise an error there (see
+%   ebrains.kg.api.base.BaseClient).
 %
 %   See also ebrains.useEnvironment, ebrains.util.Preferences,
 %   ebrains.common.constant.IamBaseUrl,
