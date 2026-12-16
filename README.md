@@ -20,7 +20,7 @@ Lightweight MATLAB helpers and API clients for working with EBRAINS services: au
 
 ## Features
 - Authenticate to EBRAINS using the **device flow** or the **client credentials flow**
-- Create Data Proxy buckets, list, upload, download, rename, and delete their objects, and compute bucket sizes
+- Create Data Proxy buckets and compute their sizes; list, upload, download, rename, and delete their objects
 - Sync a local folder to a bucket, or a bucket to a local folder, sending only new and changed files
 - Read, create, update, release, and delete Knowledge Graph instances, and run dynamic queries
 - Search and create collabs, and add users to their teams, through the Collaboratory API

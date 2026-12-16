@@ -59,9 +59,12 @@ classdef BucketsClient < ebrains.common.internal.HttpClient
         %   whether the request created the bucket: true when it did, and
         %   false when the bucket existed already.
         %
-        %   The Data Proxy answers 403 (Forbidden) when no collab has the
-        %   name, and when the account sending the request is not a member
-        %   of the collab.
+        %   These answers have been seen on the integration server,
+        %   data-proxy-int.ebrains.eu, only: 201 (Created) for a new
+        %   bucket, 204 (No Content) for one that exists, and 403
+        %   (Forbidden) when no collab or team has the name, and when the
+        %   account sending the request is not a member of the collab. The
+        %   API spec documents 200 (OK) as the only success status.
 
             arguments
                 obj (1,1) ebrains.bucket.api.BucketsClient
@@ -74,10 +77,10 @@ classdef BucketsClient < ebrains.common.internal.HttpClient
             request = obj.initializeRequestMessage("POST", JSONPayload=jsonencode(payload));
             response = obj.sendRequest(request, apiUri);
 
-            % The proxy answers 201 (Created) when it has created the
-            % bucket and 204 (No Content) when the bucket exists already.
-            % Its API spec documents 200 (OK) as the only success status,
-            % so that status is accepted too.
+            % data-proxy-int.ebrains.eu answers 201 (Created) when it has
+            % created the bucket and 204 (No Content) when the bucket
+            % exists already. The API spec documents 200 (OK) as the only
+            % success status, so that status is accepted too.
             successStatusCodes = [ ...
                 matlab.net.http.StatusCode.Created, ...
                 matlab.net.http.StatusCode.NoContent, ...

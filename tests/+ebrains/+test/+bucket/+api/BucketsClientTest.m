@@ -57,7 +57,7 @@ classdef BucketsClientTest < matlab.unittest.TestCase
     methods (Test)
         %% createBucket
         function testCreateBucketPostsTheBucketName(testCase)
-            % The proxy answers 201 without a body for a new bucket.
+            % data-proxy-int.ebrains.eu answers 201 without a body for a new bucket.
             testCase.Client.addResponse('Created', '');
 
             testCase.Client.createBucket("my-collab");
@@ -79,7 +79,7 @@ classdef BucketsClientTest < matlab.unittest.TestCase
         end
 
         function testCreateBucketReturnsFalseForAnExistingBucket(testCase)
-            % The proxy answers 204 without a body when the bucket exists.
+            % data-proxy-int.ebrains.eu answers 204 without a body when the bucket exists.
             testCase.Client.addResponse('NoContent', '');
 
             wasCreated = testCase.verifyWarningFree(@() testCase.Client.createBucket("my-collab"));
@@ -112,8 +112,8 @@ classdef BucketsClientTest < matlab.unittest.TestCase
         end
 
         function testCreateBucketForbidden(testCase)
-            % The proxy answers 403 when no collab has the name, and when
-            % the account is not a member of the collab.
+            % data-proxy-int.ebrains.eu answers 403 when no collab or team
+            % has the name, and when the account is not a member of the collab.
             testCase.Client.addResponse('Forbidden', struct('status_code', 403, ...
                 'detail', 'You are not granted access to the requested resource.'));
             testCase.verifyError(@() testCase.Client.createBucket("no-such-collab"), ...
