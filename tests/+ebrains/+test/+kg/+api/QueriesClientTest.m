@@ -101,6 +101,49 @@ classdef QueriesClientTest < matlab.unittest.TestCase
         end
 
         %% runDynamicQuery Tests
+        %% saveQuery Tests
+        function testSaveQueryPutsThePayloadInTheGivenSpace(testCase)
+            stored = struct('x_id', 'https://kg.ebrains.eu/api/instances/q1');
+            testCase.Client.addResponse('OK', struct('data', stored));
+            payload = '{"@context":{},"meta":{"name":"my query"}}';
+
+            result = testCase.Client.saveQuery("q1", payload, space="myspace");
+
+            testCase.verifyEqual(result, stored);
+            testCase.Client.verifyRequestMethod(1, 'PUT');
+            testCase.Client.verifyRequestURL(1, '/queries/q1');
+            testCase.Client.verifyRequestURL(1, 'space=myspace');
+            testCase.verifyEqual(jsondecode(testCase.Client.getRequestPayload(1)), ...
+                jsondecode(payload));
+        end
+
+        function testSaveQueryWithoutSpaceSendsNoSpace(testCase)
+            testCase.Client.addResponse('OK', struct('data', struct()));
+
+            testCase.Client.saveQuery("q1", '{"@context":{}}');
+
+            request = testCase.Client.getRequest(1);
+            testCase.verifyFalse(contains(char(request.URL.EncodedURI), 'space='));
+        end
+
+        function testSaveQueryNormalizesIRI(testCase)
+            testCase.Client.addResponse('OK', struct('data', struct()));
+
+            testCase.Client.saveQuery( ...
+                "https://kg.ebrains.eu/api/instances/12345678-1234-1234-1234-123456789012", ...
+                '{"@context":{}}', space="myspace");
+
+            testCase.Client.verifyRequestURL(1, '/queries/12345678-1234-1234-1234-123456789012');
+        end
+
+        function testSaveQueryInAnotherSpaceIsAConflict(testCase)
+            testCase.Client.addResponse('Conflict', []);
+
+            testCase.verifyError( ...
+                @() testCase.Client.saveQuery("q1", '{"@context":{}}', space="collab-other"), ...
+                'EBRAINS:KG_API:saveQuery:Conflict');
+        end
+
         function testRunDynamicQuerySuccess(testCase)
             testCase.Client.addResponse('OK', struct('data', {{'result1', 'result2'}}));
 
