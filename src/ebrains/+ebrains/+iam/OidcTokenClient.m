@@ -175,16 +175,24 @@ classdef (Abstract) OidcTokenClient < handle & matlab.mixin.CustomDisplay
         function config = getOpenIdConfig(obj)
         %getOpenIdConfig - The OpenID configuration, fetched once on first use
             if isempty(obj.OpenIdConfig)
-                obj.OpenIdConfig = obj.requestOpenIdConfiguration();
+                % The client logs in to the environment it was made for,
+                % also when the preference has changed since.
+                iamBaseUrl = ebrains.common.constant.IamBaseUrl(Environment=obj.Environment);
+                obj.OpenIdConfig = obj.requestOpenIdConfiguration( ...
+                    iamBaseUrl + obj.WELL_KNOWN_CONFIGURATION_ENDPOINT);
             end
             config = obj.OpenIdConfig;
         end
 
-        function config = requestOpenIdConfiguration(obj)
-        %requestOpenIdConfiguration - Fetch the OpenID configuration
+        function config = requestOpenIdConfiguration(obj, configurationUrl)
+        %requestOpenIdConfiguration - Fetch the OpenID configuration from its URL
+
+            arguments
+                obj (1,1) ebrains.iam.OidcTokenClient
+                configurationUrl (1,1) string
+            end
             options = weboptions(Timeout=obj.REQUEST_TIMEOUT_SECONDS);
-            iamBaseUrl = ebrains.common.constant.IamBaseUrl(Environment=obj.Environment);
-            config = webread(iamBaseUrl + obj.WELL_KNOWN_CONFIGURATION_ENDPOINT, options);
+            config = webread(configurationUrl, options);
         end
 
         function tokenResponse = requestToken(obj, formFields)

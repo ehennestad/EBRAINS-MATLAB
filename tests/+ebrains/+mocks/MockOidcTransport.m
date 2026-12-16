@@ -15,6 +15,7 @@ classdef MockOidcTransport < handle
         TokenResponses = {}     % Queue for requestToken: a struct, or an MException to throw
         TokenRequests = {}      % The form fields of every requestToken call
         ConfigurationRequestCount = 0
+        ConfigurationUrls string = string.empty(1, 0)  % The URL of every request for the configuration
         ErrorDialogs = struct('Title', {}, 'Message', {})
         ClipboardTexts string = string.empty(1, 0)  % Every text written to the clipboard
     end
@@ -31,8 +32,9 @@ classdef MockOidcTransport < handle
     end
 
     methods (Access = protected)
-        function config = fakeOpenIdConfiguration(obj)
+        function config = fakeOpenIdConfiguration(obj, configurationUrl)
             obj.ConfigurationRequestCount = obj.ConfigurationRequestCount + 1;
+            obj.ConfigurationUrls(end+1) = configurationUrl;
             config = obj.OpenIdConfiguration;
         end
 
