@@ -424,6 +424,12 @@ classdef InstancesClientTest < matlab.unittest.TestCase
                 'MATLAB:validators:mustBeNonzeroLengthText');
         end
         
+        function testCreateNewInstanceRequiresSpace(testCase)
+            testCase.verifyError(@() testCase.Client.createNewInstance('{}'), ...
+                'EBRAINS:KG_API:MissingSpace');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
+        end
+
         %% createNewInstanceWithId Tests
         function testCreateNewInstanceWithIdSuccess(testCase)
             % Arrange
@@ -442,6 +448,12 @@ classdef InstancesClientTest < matlab.unittest.TestCase
             testCase.Client.verifyRequestURL(1, '/instances/' + newId);
         end
         
+        function testCreateNewInstanceWithIdRequiresSpace(testCase)
+            testCase.verifyError(@() testCase.Client.createNewInstanceWithId("id1", '{}'), ...
+                'EBRAINS:KG_API:MissingSpace');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
+        end
+
         %% updateInstance Tests
         function testUpdateInstanceSuccess(testCase)
             % Arrange
@@ -906,8 +918,8 @@ classdef InstancesClientTest < matlab.unittest.TestCase
         %   beyond the mock client itself; each name is written once here and
         %   also becomes the parameter's label.
             operations = { ...
-                'createNewInstance',       {'{}'}; ...
-                'createNewInstanceWithId', {"id1", '{}'}; ...
+                'createNewInstance',       {'{}', "space", "myspace"}; ...
+                'createNewInstanceWithId', {"id1", '{}', "space", "myspace"}; ...
                 'updateInstance',          {"id1", '{}'}; ...
                 'replaceInstance',         {"id1", '{}'}; ...
                 'deleteInstance',          {"id1"}; ...
