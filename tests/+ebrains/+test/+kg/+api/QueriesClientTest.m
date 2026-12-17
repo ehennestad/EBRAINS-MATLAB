@@ -100,6 +100,62 @@ classdef QueriesClientTest < matlab.unittest.TestCase
                 'EBRAINS:KG_API:getQuery:NotFound');
         end
 
+        %% saveQuery Tests
+        function testSaveQueryPutsThePayloadInTheGivenSpace(testCase)
+            stored = struct('x_id', 'https://kg.ebrains.eu/api/instances/q1');
+            testCase.Client.addResponse('OK', struct('data', stored));
+            payload = '{"@context":{},"meta":{"name":"my query"}}';
+
+            result = testCase.Client.saveQuery("q1", payload, space="myspace");
+
+            testCase.verifyEqual(result, stored);
+            testCase.Client.verifyRequestMethod(1, 'PUT');
+            testCase.Client.verifyRequestURL(1, '/queries/q1');
+            testCase.Client.verifyRequestURL(1, 'space=myspace');
+            testCase.verifyEqual(jsondecode(testCase.Client.getRequestPayload(1)), ...
+                jsondecode(payload));
+        end
+
+        function testSaveQueryWithoutSpaceSendsNoSpace(testCase)
+            testCase.Client.addResponse('OK', struct('data', struct()));
+
+            testCase.Client.saveQuery("q1", '{"@context":{}}');
+
+            request = testCase.Client.getRequest(1);
+            testCase.verifyFalse(contains(char(request.URL.EncodedURI), 'space='));
+        end
+
+        function testSaveQueryNormalizesIRI(testCase)
+            testCase.Client.addResponse('OK', struct('data', struct()));
+
+            testCase.Client.saveQuery( ...
+                "https://kg.ebrains.eu/api/instances/12345678-1234-1234-1234-123456789012", ...
+                '{"@context":{}}', space="myspace");
+
+            testCase.Client.verifyRequestURL(1, '/queries/12345678-1234-1234-1234-123456789012');
+        end
+
+        function testSaveQueryInAnotherSpaceIsAConflict(testCase)
+            reason = 'The query with this UUID already exists in a different space';
+            testCase.Client.addResponse('Conflict', ...
+                struct('error', struct('code', 409, 'message', reason)));
+
+            try
+                testCase.Client.saveQuery("q1", '{"@context":{}}', space="collab-other");
+                testCase.verifyFail('Expected error was not thrown');
+            catch ME
+                testCase.verifyEqual(ME.identifier, 'EBRAINS:KG_API:saveQuery:Conflict');
+                testCase.verifySubstring(ME.message, reason);
+            end
+        end
+
+        function testSaveQueryRejectsEmptyIdentifier(testCase)
+            testCase.verifyError( ...
+                @() testCase.Client.saveQuery("", '{"@context":{}}', space="myspace"), ...
+                'MATLAB:validators:mustBeNonzeroLengthText');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
+        end
+
         %% runDynamicQuery Tests
         function testRunDynamicQuerySuccess(testCase)
             testCase.Client.addResponse('OK', struct('data', {{'result1', 'result2'}}));

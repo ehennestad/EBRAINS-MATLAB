@@ -1,9 +1,9 @@
 classdef QueriesClient < ebrains.kg.api.base.BaseClient
 %QueriesClient - Client for the query endpoints of the KG Core API
-%   CLIENT = QueriesClient() creates a client for listing and retrieving
-%   the queries stored in the EBRAINS Knowledge Graph (KG). Requests are
-%   authenticated with the access token held by the EBRAINS token
-%   manager.
+%   CLIENT = QueriesClient() creates a client for listing, retrieving,
+%   storing and running queries in the EBRAINS Knowledge Graph (KG).
+%   Requests are authenticated with the access token held by the EBRAINS
+%   token client.
 %
 %   Every method accepts Server=SERVER to select the KG server. SERVER
 %   must be:
@@ -13,6 +13,7 @@ classdef QueriesClient < ebrains.kg.api.base.BaseClient
 %   QueriesClient functions:
 %       listQueries     - List the stored queries
 %       getQuery        - Retrieve one stored query by identifier
+%       saveQuery       - Store a query, or update a stored one
 %       runQueryById    - Run a stored query and return the instances it matches
 %       runDynamicQuery - Run a query given as a JSON-LD payload
 %
@@ -112,6 +113,62 @@ classdef QueriesClient < ebrains.kg.api.base.BaseClient
                 end
             else
                 obj.throwError("getQuery", resp, serverOptions.Server)
+            end
+        end
+
+        function result = saveQuery(obj, identifier, jsonldPayload, optionalParams, serverOptions)
+        %saveQuery - Store a query, or update a stored one
+        %   RESULT = saveQuery(OBJ,IDENTIFIER,jsonldPayload,space=SPACE)
+        %   stores the query specification jsonldPayload under IDENTIFIER, a
+        %   UUID or a full KG instance IRI, in the KG space SPACE, and returns
+        %   the stored query as a decoded struct. "myspace" is the user's
+        %   private space.
+        %
+        %   RESULT = saveQuery(OBJ,IDENTIFIER,jsonldPayload) updates the query
+        %   already stored under IDENTIFIER. The update replaces each
+        %   top-level property that jsonldPayload holds, such as "meta" or
+        %   "structure", as a whole, and leaves the other properties of the
+        %   stored query as they are. The KG requires SPACE only when it
+        %   creates the query, and refuses a SPACE other than the one an
+        %   existing query is stored in (409 Conflict).
+        %
+        %   jsonldPayload is JSON-LD text. A struct returned by getQuery can
+        %   not be encoded and saved again, because decoding changes JSON-LD
+        %   keys such as "@id". To save a stored query again, read it with
+        %   getQuery(...,RawOutput=true) and pass the JSON object under
+        %   "data", not the whole response. To store it as a copy under a
+        %   new identifier, also remove its "@id" and its
+        %   "http://schema.org/identifier": the KG refuses a payload that
+        %   holds an identifier of another instance (409 Conflict).
+        %
+        %   RESULT = saveQuery(...,Server=SERVER) also specifies the KG server
+        %   to send the request to.
+        %
+        %   See also getQuery, listQueries, runQueryById
+
+            arguments
+                obj (1,1) ebrains.kg.api.QueriesClient
+                identifier (1,1) string {mustBeNonzeroLengthText}
+                jsonldPayload (1,1) string {mustBeNonzeroLengthText}
+                optionalParams.space (1,1) string {mustBeNonzeroLengthText}
+                serverOptions.Server (1,1) ebrains.kg.enum.KGServer = "prod"
+            end
+
+            identifier = ebrains.kg.api.internal.normalizeIdentifiers(identifier);
+
+            OPERATION = "PUT";
+            ENDPOINT_PATH = "/queries" + "/" + identifier;
+
+            req = obj.initializeRequestMessage(OPERATION, "JSONPayload", jsonldPayload);
+
+            apiURL = obj.buildApiURL(serverOptions.Server, ENDPOINT_PATH, struct, optionalParams);
+
+            resp = obj.sendRequest(req, apiURL);
+
+            if resp.StatusCode == "OK"
+                result = resp.Body.Data.data;
+            else
+                obj.throwError("saveQuery", resp, serverOptions.Server)
             end
         end
 
