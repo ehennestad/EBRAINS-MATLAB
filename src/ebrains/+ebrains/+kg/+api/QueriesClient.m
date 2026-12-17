@@ -20,7 +20,7 @@ classdef QueriesClient < ebrains.kg.api.base.BaseClient
 %   Query identifiers may be given as a bare UUID or as a full KG instance
 %   IRI. The IRI prefix is stripped before the request is sent.
 %
-%   See also InstancesClient, ebrains.kg.enum.KGServer,
+%   See also InstancesClient, SpacesClient, ebrains.kg.enum.KGServer,
 %   ebrains.kg.enum.KGStage
 
     methods
