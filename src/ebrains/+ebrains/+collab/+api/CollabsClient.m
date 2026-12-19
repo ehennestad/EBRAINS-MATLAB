@@ -161,6 +161,10 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
         %   A 404 (Not Found) means that the collab does not exist or, on
         %   the integration server, that the user does not exist. The API
         %   description gives 400 (Bad Request) for an unknown user.
+        %
+        %   ebrains.idm.api.TeamsClient.addTeamUser sends the same change
+        %   through the Identity Management API, which also raises the
+        %   role of a user who is in the team.
 
             arguments
                 obj (1,1) ebrains.collab.api.CollabsClient
