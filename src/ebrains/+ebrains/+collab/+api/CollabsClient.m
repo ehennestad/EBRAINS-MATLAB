@@ -10,10 +10,11 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
 %   preference for the current MATLAB session.
 %
 %   A request that only reads is sent again after a 429, 502, 503 or 504
-%   response or a timeout, at most MaxRetries times (default 3; 0 turns
-%   retries off) and at most once after a 504 or a timeout. The first retry
-%   waits RetryDelay seconds (default 1), and each further one twice as long
-%   as the one before.
+%   response or a timeout, and a PUT request after a 429 or 503, at most
+%   MaxRetries times (default 3; 0 turns retries off) and at most once
+%   after a 504 or a timeout. The first retry waits RetryDelay seconds
+%   (default 1), and each further one twice as long as the one before. A
+%   POST request is sent once.
 %
 %   Example:
 %       client = ebrains.collab.api.CollabsClient();
