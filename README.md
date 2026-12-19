@@ -16,7 +16,7 @@
 
 [![Self-assessed TRL 5 · Self-assessed · 2026-12](https://forms.ebrains.eu/api/v1/trl/public/services/ebrains-matlab/badge.svg?theme=light)](https://ready.ebrains.eu/public/services/ebrains-matlab)
 
-Lightweight MATLAB helpers and API clients for working with EBRAINS services: authentication, Data Proxy buckets, the Knowledge Graph (KG), and the Collaboratory.
+Lightweight MATLAB helpers and API clients for working with EBRAINS services: authentication, Data Proxy buckets, the Knowledge Graph (KG), the Collaboratory, and Identity Management (IDM).
 
 ## Features
 - Authenticate to EBRAINS using the **device flow** or the **client credentials flow**
@@ -24,6 +24,7 @@ Lightweight MATLAB helpers and API clients for working with EBRAINS services: au
 - Sync a local folder to a bucket, or a bucket to a local folder, sending only new and changed files
 - Read, create, update, release, and delete Knowledge Graph instances, and run dynamic queries
 - Search collabs through the Collaboratory API
+- List the users, units and groups of a collab and their roles through the Identity Management API
 
 ## Requirements
 - MATLAB R2022b or newer. The virtual bucket browser (`ebrains.bucket.app.VirtualBucketBrowser`) needs R2023a or newer; the functions work on R2022b.
@@ -107,6 +108,12 @@ instance = kgClient.getInstance(identifier, ["RELEASED", "IN_PROGRESS"]);
 collabClient = ebrains.collab.api.CollabsClient();
 collabs = collabClient.searchCollabs(limit=50);
 ```
+
+### 5) List the members of a collab
+```matlab
+members = ebrains.idm.listTeamMembers("my-collab");
+```
+The argument is the name of the collab, not its title. A name that no collab has is reported as "Access Denied". The result is a table with one row per member and the variables `Name`, `Type` (`"user"`, `"unit"` or `"group"`) and `Role` (`"administrator"`, `"editor"` or `"viewer"`).
 
 More complete examples are in [`src/ebrains/examples`](src/ebrains/examples).
 
