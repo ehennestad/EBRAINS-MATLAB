@@ -26,13 +26,15 @@ classdef Preferences < matlab.mixin.CustomDisplay
 %                             provider the token clients log in to
 %                             (iam.ebrains.eu or iam-int.ebrains.eu),
 %                             the Collaboratory server (wiki.ebrains.eu
-%                             or wiki-int.ebrains.eu) and the Data Proxy
+%                             or wiki-int.ebrains.eu), the Data Proxy
 %                             server (data-proxy.ebrains.eu or
-%                             data-proxy-int.ebrains.eu). The Knowledge
-%                             Graph clients work in "prod" only and
-%                             raise an error in "int"; their Server
-%                             option selects between the servers of
-%                             "prod".
+%                             data-proxy-int.ebrains.eu) and the
+%                             Identity Management server
+%                             (idm.ebrains.eu or idm-int.ebrains.eu).
+%                             The Knowledge Graph clients work in
+%                             "prod" only and raise an error in "int";
+%                             their Server option selects between the
+%                             servers of "prod".
 %                             ebrains.useEnvironment sets it for the
 %                             current MATLAB session only.
 %

@@ -5,6 +5,11 @@ classdef TeamsClient < ebrains.common.internal.HttpClient
 %   Management (IDM) REST API. The team of a collab has the name of the
 %   collab.
 %
+%   The requests go to the Identity Management server of the Environment
+%   preference: idm.ebrains.eu for "prod" (the default) and
+%   idm-int.ebrains.eu for "int". ebrains.useEnvironment sets the
+%   preference for the current MATLAB session.
+%
 %   Example:
 %       client = ebrains.idm.api.TeamsClient();
 %       membership = client.getTeamMembership("my-collab", "editor");

@@ -2,7 +2,8 @@ classdef TestConstants < matlab.unittest.TestCase
     methods (TestMethodSetup)
         function useDefaultPreferences(testCase)
             % The Environment preference selects the URLs of the
-            % Collaboratory, the Data Proxy and the identity provider.
+            % Collaboratory, the Data Proxy, the identity provider and the
+            % Identity Management API.
             testCase.applyFixture(ebrains.test.fixtures.PreferencesFixture());
         end
     end
@@ -43,6 +44,16 @@ classdef TestConstants < matlab.unittest.TestCase
             testCase.verifyEqual(url, "https://data-proxy-int.ebrains.eu/api/v1/");
         end
 
+        function testIdmApiBaseUrl(testCase)
+            url = ebrains.common.constant.IdmApiBaseUrl();
+            testCase.verifyEqual(url, "https://idm.ebrains.eu/");
+        end
+
+        function testIdmApiBaseUrlForIntEnvironment(testCase)
+            url = ebrains.common.constant.IdmApiBaseUrl(Environment="int");
+            testCase.verifyEqual(url, "https://idm-int.ebrains.eu/");
+        end
+
         function testUrlsFollowTheEnvironmentPreference(testCase)
             ebrains.useEnvironment("int")
 
@@ -51,6 +62,7 @@ classdef TestConstants < matlab.unittest.TestCase
                 "https://data-proxy-int.ebrains.eu/api/v1/");
             testCase.verifyEqual(ebrains.common.constant.IamBaseUrl(), ...
                 "https://iam-int.ebrains.eu/auth/realms/hbp/");
+            testCase.verifyEqual(ebrains.common.constant.IdmApiBaseUrl(), "https://idm-int.ebrains.eu/");
         end
 
         function testUrlRejectsUnknownEnvironment(testCase)

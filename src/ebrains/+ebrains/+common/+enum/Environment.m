@@ -14,6 +14,7 @@ classdef Environment
 %       IamHost       - Host of the identity provider
 %       CollabHost    - Host of the Collaboratory
 %       DataProxyHost - Host of the Data Proxy
+%       IdmHost       - Host of the Identity Management API
 %
 %   The toolbox has no Knowledge Graph server for the "int" environment,
 %   and the Knowledge Graph clients raise an error there (see
@@ -22,15 +23,18 @@ classdef Environment
 %   See also ebrains.useEnvironment, ebrains.util.Preferences,
 %   ebrains.common.constant.IamBaseUrl,
 %   ebrains.common.constant.CollabBaseUrl,
-%   ebrains.common.constant.DataProxyApiBaseUrl
+%   ebrains.common.constant.DataProxyApiBaseUrl,
+%   ebrains.common.constant.IdmApiBaseUrl
 
     % The Name of a member must be its member name in lowercase. The
     % Environment setting holds the Name (see ebrains.util.Preferences),
     % and ebrains.getpref converts that text back to a member, which
     % MATLAB matches against the member names and not against Name.
     enumeration
-        PROD("prod", "iam.ebrains.eu", "wiki.ebrains.eu", "data-proxy.ebrains.eu")
-        INT("int", "iam-int.ebrains.eu", "wiki-int.ebrains.eu", "data-proxy-int.ebrains.eu")
+        PROD("prod", "iam.ebrains.eu", "wiki.ebrains.eu", "data-proxy.ebrains.eu", ...
+            "idm.ebrains.eu")
+        INT("int", "iam-int.ebrains.eu", "wiki-int.ebrains.eu", "data-proxy-int.ebrains.eu", ...
+            "idm-int.ebrains.eu")
     end
 
     properties
@@ -38,14 +42,16 @@ classdef Environment
         IamHost (1,1) string        % Host of the identity provider
         CollabHost (1,1) string     % Host of the Collaboratory
         DataProxyHost (1,1) string  % Host of the Data Proxy
+        IdmHost (1,1) string        % Host of the Identity Management API
     end
 
     methods
-        function obj = Environment(name, iamHost, collabHost, dataProxyHost)
+        function obj = Environment(name, iamHost, collabHost, dataProxyHost, idmHost)
             obj.Name = name;
             obj.IamHost = iamHost;
             obj.CollabHost = collabHost;
             obj.DataProxyHost = dataProxyHost;
+            obj.IdmHost = idmHost;
         end
     end
 end

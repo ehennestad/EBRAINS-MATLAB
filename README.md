@@ -123,7 +123,7 @@ The argument is the name of the collab, not its title. A name that no collab has
 More complete examples are in [`src/ebrains/examples`](src/ebrains/examples).
 
 ## Integration environment
-EBRAINS has an integration environment for testing beside the production environment. `ebrains.useEnvironment("int")` switches the current MATLAB session to it: logins then go to `iam-int.ebrains.eu`, collab requests to `wiki-int.ebrains.eu` and bucket requests to `data-proxy-int.ebrains.eu`. `ebrains.useEnvironment("prod")` switches back. To keep an environment for later sessions, save it with `ebrains.setpref(Environment="int")`. An environment set with `ebrains.useEnvironment` takes precedence over the saved one until MATLAB closes.
+EBRAINS has an integration environment for testing beside the production environment. `ebrains.useEnvironment("int")` switches the current MATLAB session to it: logins then go to `iam-int.ebrains.eu`, collab requests to `wiki-int.ebrains.eu`, bucket requests to `data-proxy-int.ebrains.eu` and team requests to `idm-int.ebrains.eu`. `ebrains.useEnvironment("prod")` switches back. To keep an environment for later sessions, save it with `ebrains.setpref(Environment="int")`. An environment set with `ebrains.useEnvironment` takes precedence over the saved one until MATLAB closes.
 
 A virtual bucket belongs to the environment it was made in, and the browser, `ebrains.bucket.createVirtualBucket` and the sync functions refuse it in the other one. A sync with `DryRun=true` still lists the bucket of the current environment, changes nothing, and gives the refusal in the `Message` column of its result. For `int`, the environment is written in `.ebrains/bucket.json` of the folder; a file without it stands for `prod`.
 
