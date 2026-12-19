@@ -10,15 +10,17 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
 %   preference for the current MATLAB session.
 %
 %   A request that only reads is sent again after a 429, 502, 503 or 504
-%   response or a timeout, at most MaxRetries times (default 3; 0 turns
-%   retries off) and at most once after a 504 or a timeout. The first retry
-%   waits RetryDelay seconds (default 1), and each further one twice as long
-%   as the one before.
+%   response or a timeout, and a PUT request after a 429 or 503, at most
+%   MaxRetries times (default 3; 0 turns retries off) and at most once
+%   after a 504 or a timeout. The first retry waits RetryDelay seconds
+%   (default 1), and each further one twice as long as the one before. A
+%   POST request is sent once.
 %
 %   Example:
 %       client = ebrains.collab.api.CollabsClient();
 %       collabs = client.searchCollabs(search="dataset", limit=50);
 %       client.createCollab("my-collab", "My collab")
+%       client.addTeamUser("my-collab", "editor", "username")
 %
 %   See also ebrains.useEnvironment,
 %   ebrains.common.constant.CollabApiBaseUrl
@@ -134,6 +136,56 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
 
             if response.StatusCode ~= matlab.net.http.StatusCode.Created
                 obj.throwError("createCollab", response)
+            end
+        end
+
+        function addTeamUser(obj, collabId, role, username)
+        % addTeamUser - Add a user to the team of a collab
+        %
+        %   client.addTeamUser(collabId, role, username) adds the user to
+        %   the team of the collab in the given role. collabId is the name
+        %   of the collab, as in the name field of the collabs that
+        %   searchCollabs returns. role is "viewer", "editor" or
+        %   "administrator". Use it for a user who is not in the team: a
+        %   request for a user who is can be refused, as described below,
+        %   which leaves the role as it was.
+        %
+        %   A 403 (Forbidden) has several causes:
+        %       - The account sending the request is not an administrator
+        %         of the collab.
+        %       - The user is already in the team. The integration server,
+        %         wiki-int.ebrains.eu, then answers that the access token
+        %         was rejected, although the token is valid.
+        %       - The collab was created moments ago (see createCollab).
+        %
+        %   A 404 (Not Found) means that the collab does not exist or, on
+        %   the integration server, that the user does not exist. The API
+        %   description gives 400 (Bad Request) for an unknown user.
+        %
+        %   ebrains.idm.api.TeamsClient.addTeamUser sends the same change
+        %   through the Identity Management API, which also raises the
+        %   role of a user who is in the team.
+
+            arguments
+                obj (1,1) ebrains.collab.api.CollabsClient
+                collabId (1,1) string {mustBeNonzeroLengthText}
+                role (1,1) string {mustBeMember(role, ["viewer", "editor", "administrator"])}
+                username (1,1) string {mustBeNonzeroLengthText}
+            end
+
+            % The endpoint is a PUT without a body, which MATLAB warns
+            % about on purpose. The warning is off for this request only.
+            warnState = warning('off', 'MATLAB:http:BodyExpectedFor');
+            warningCleanup = onCleanup(@() warning(warnState));
+
+            request = obj.initializeRequestMessage("PUT");
+            apiUri = ebrains.common.internal.buildApiUri(...
+                ebrains.common.constant.CollabApiBaseUrl(), ...
+                ["collabs", collabId, "team", role, "users", username]);
+            response = obj.sendRequest(request, apiUri);
+
+            if response.StatusCode ~= matlab.net.http.StatusCode.NoContent
+                obj.throwError("addTeamUser", response)
             end
         end
     end

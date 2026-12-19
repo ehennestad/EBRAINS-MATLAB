@@ -147,5 +147,63 @@ classdef CollabsClientTest < matlab.unittest.TestCase
             testCase.verifyError(@() testCase.Client.createCollab("my-collab", "My collab"), ...
                 'EBRAINS:Collab:createCollab:Unauthorized');
         end
+
+        function testAddTeamUserSendsPutWithoutBody(testCase)
+            testCase.Client.addResponse('NoContent', '');
+
+            testCase.Client.addTeamUser("my-collab", "editor", "jdoe");
+
+            testCase.Client.verifyRequestMethod(1, 'PUT');
+            testCase.Client.verifyRequestURL(1, ...
+                'https://wiki.ebrains.eu/rest/v1/collabs/my-collab/team/editor/users/jdoe');
+            request = testCase.Client.getRequest(1);
+            testCase.verifyEmpty(request.RequestMessage.Body);
+        end
+
+        function testAddTeamUserRestoresTheBodyWarning(testCase)
+            % The body-less PUT turns the warning off for the request only,
+            % also when the request ends in an error.
+            warningId = 'MATLAB:http:BodyExpectedFor';
+            originalState = warning('query', warningId);
+            testCase.addTeardown(@() warning(originalState));
+            warning('on', warningId);
+            testCase.Client.addResponse('NoContent', '');
+            testCase.Client.addResponse('NotFound', 'Collab not found.');
+
+            testCase.Client.addTeamUser("my-collab", "editor", "jdoe");
+            testCase.verifyEqual(warning('query', warningId).state, 'on');
+
+            testCase.verifyError(@() testCase.Client.addTeamUser("my-collab", "editor", "jdoe"), ...
+                'EBRAINS:Collab:addTeamUser:NotFound');
+            testCase.verifyEqual(warning('query', warningId).state, 'on');
+        end
+
+        function testAddTeamUserRejectsUnknownRole(testCase)
+            testCase.verifyError(@() testCase.Client.addTeamUser("my-collab", "owner", "jdoe"), ...
+                'MATLAB:validators:mustBeMember');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
+        end
+
+        function testAddTeamUserUnknownUser(testCase)
+            % Answer of wiki-int.ebrains.eu for a username no account has, 2026-10-19
+            testCase.Client.addResponse('NotFound', struct('code', 404, ...
+                'description', 'Resource not found on IDM service'));
+            testCase.verifyError(@() testCase.Client.addTeamUser("my-collab", "editor", "nobody"), ...
+                'EBRAINS:Collab:addTeamUser:NotFound');
+        end
+
+        function testAddTeamUserForbidden(testCase)
+            % Answer of wiki-int.ebrains.eu for a user already in the team, 2026-10-19
+            testCase.Client.addResponse('Forbidden', struct('code', 403, ...
+                'description', 'Your access token was rejected, maybe invalid or expired.'));
+            testCase.verifyError(@() testCase.Client.addTeamUser("my-collab", "editor", "jdoe"), ...
+                'EBRAINS:Collab:addTeamUser:Forbidden');
+        end
+
+        function testAddTeamUserCollabNotFound(testCase)
+            testCase.Client.addResponse('NotFound', 'Collab not found.');
+            testCase.verifyError(@() testCase.Client.addTeamUser("no-such-collab", "editor", "jdoe"), ...
+                'EBRAINS:Collab:addTeamUser:NotFound');
+        end
     end
 end

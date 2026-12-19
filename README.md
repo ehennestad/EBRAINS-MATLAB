@@ -23,8 +23,8 @@ Lightweight MATLAB helpers and API clients for working with EBRAINS services: au
 - List, upload, download, rename, and delete objects in Data Proxy buckets, and compute bucket sizes
 - Sync a local folder to a bucket, or a bucket to a local folder, sending only new and changed files
 - Read, create, update, release, and delete Knowledge Graph instances, and run dynamic queries
-- Search and create collabs through the Collaboratory API
-- List the users, units and groups of a collab and their roles through the Identity Management API
+- Search and create collabs, and add users to their teams, through the Collaboratory API
+- List the users, units and groups of a collab and their roles, and add users to its team, through the Identity Management API
 
 ## Requirements
 - MATLAB R2022b or newer. The virtual bucket browser (`ebrains.bucket.app.VirtualBucketBrowser`) needs R2023a or newer; the functions work on R2022b.
@@ -103,22 +103,30 @@ Lookups default to the `RELEASED` stage. Pass a stage vector in order of prefere
 instance = kgClient.getInstance(identifier, ["RELEASED", "IN_PROGRESS"]);
 ```
 
-### 4) Search and create collabs
+### 4) Search and create collabs, add team members
 ```matlab
 collabClient = ebrains.collab.api.CollabsClient();
 collabs = collabClient.searchCollabs(limit=50);
 collabClient.createCollab("my-collab", "My collab")
+collabClient.addTeamUser("my-collab", "editor", "username")
 ```
 
 `createCollab` creates a private collab; give `public=true` for a public one.
 
 The integration server of the Collaboratory answers 403 (Forbidden) to a request for a new collab for some seconds after it is created, so a request that follows `createCollab` directly may need to be repeated. `searchCollabs` can leave the new collab out for longer than those seconds.
 
-### 5) List the members of a collab
+### 5) List the members of a collab and add users
 ```matlab
 members = ebrains.idm.listTeamMembers("my-collab");
 ```
 The argument is the name of the collab, not its title. A name that no collab has is reported as "Access Denied". The result is a table with one row per member and the variables `Name`, `Type` (`"user"`, `"unit"` or `"group"`) and `Role` (`"administrator"`, `"editor"` or `"viewer"`).
+
+`addTeamUser` of `ebrains.idm.api.TeamsClient` gives a user a role in the team through the Identity Management API:
+```matlab
+teamsClient = ebrains.idm.api.TeamsClient();
+teamsClient.addTeamUser("my-collab", "editor", "username")
+```
+It makes the same change as `addTeamUser` of `CollabsClient`. On the integration server it also raises the role of a user who is in the team already, and its errors say whether the user holds the role or a higher one.
 
 More complete examples are in [`src/ebrains/examples`](src/ebrains/examples).
 
