@@ -59,12 +59,14 @@ classdef BucketsClient < ebrains.common.internal.HttpClient
         %   whether the request created the bucket: true when it did, and
         %   false when the bucket existed already.
         %
-        %   These answers have been seen on the integration server,
-        %   data-proxy-int.ebrains.eu, only: 201 (Created) for a new
-        %   bucket, 204 (No Content) for one that exists, and 403
-        %   (Forbidden) when no collab or team has the name, and when the
-        %   account sending the request is not a member of the collab. The
-        %   API spec documents 200 (OK) as the only success status.
+        %   The Data Proxy answers 201 (Created) for a new bucket and 204
+        %   (No Content) for one that exists. It answers 403 (Forbidden)
+        %   when no collab or team has the name, and when the account
+        %   sending the request is not a member of the collab. These
+        %   answers were seen on the integration server,
+        %   data-proxy-int.ebrains.eu, and the production server is
+        %   expected to give the same. The API spec documents 200 (OK) as
+        %   the only success status.
 
             arguments
                 obj (1,1) ebrains.bucket.api.BucketsClient
