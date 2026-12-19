@@ -122,10 +122,17 @@ The argument is the name of the collab, not its title. A name that no collab has
 
 More complete examples are in [`src/ebrains/examples`](src/ebrains/examples).
 
+## Integration environment
+EBRAINS has an integration environment for testing beside the production environment. `ebrains.useEnvironment("int")` switches the current MATLAB session to it: logins then go to `iam-int.ebrains.eu`, collab requests to `wiki-int.ebrains.eu`, bucket requests to `data-proxy-int.ebrains.eu` and team requests to `idm-int.ebrains.eu`. `ebrains.useEnvironment("prod")` switches back. To keep an environment for later sessions, save it with `ebrains.setpref(Environment="int")`. An environment set with `ebrains.useEnvironment` takes precedence over the saved one until MATLAB closes.
+
+A virtual bucket belongs to the environment it was made in, and the browser, `ebrains.bucket.createVirtualBucket` and the sync functions refuse it in the other one. A sync with `DryRun=true` still lists the bucket of the current environment, changes nothing, and gives the refusal in the `Message` column of its result. For `int`, the environment is written in `.ebrains/bucket.json` of the folder; a file without it stands for `prod`.
+
+The toolbox keeps one login per environment, and `ebrains.logout()` removes them all. A token in `EBRAINS_TOKEN` is used in whichever environment is current. The Knowledge Graph clients work in the `prod` environment only: the `Server` option of each method selects between the Knowledge Graph servers of that environment, and a request made in `int` raises an error.
+
 ## Running without a display
 Scheduled jobs and CI runners have no browser to log in with and no screen for progress dialogs. Three settings cover that:
 
-- **`EBRAINS_TOKEN`** holds an access token to use instead of logging in. It is used while it is valid. The toolbox cannot renew it, so once it expires, requests fall back to logging in with the device flow.
+- **`EBRAINS_TOKEN`** holds an access token to use instead of logging in. It is used while it is valid. The toolbox cannot renew it, so once it expires, requests fall back to logging in with the device flow. It is used in whichever environment is current, whichever one issued it: with a valid `prod` token in the variable, requests made in `int` send that token to the `int` servers, and `ebrains.login()` returns without logging in.
 - **`EBRAINS_MATLAB_FORCE_CLIENT_CREDENTIALS_OAUTH_FLOW`** set to `"true"` makes that fallback an error instead: when there is neither a client credentials login nor a valid `EBRAINS_TOKEN`, an unattended job fails rather than waits for a browser login nobody will complete.
 - **`DisplayMode="Command Window"`**, an option of `ebrains.bucket.uploadFile` and `ebrains.bucket.downloadFile`, prints transfer progress instead of opening a dialog.
 

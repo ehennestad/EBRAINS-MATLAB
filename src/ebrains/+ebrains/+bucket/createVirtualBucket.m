@@ -20,7 +20,8 @@ function createVirtualBucket(bucketName, virtualBucketRootPath, options)
 %   which ebrains.bucket.app.VirtualBucketBrowser and the sync functions
 %   read. The folder is also recorded in the list of virtual buckets of
 %   the user (see ebrains.bucket.listVirtualBuckets). A folder that is a
-%   virtual bucket already must be one of the same bucket and prefix.
+%   virtual bucket already must be one of the same bucket and prefix, and
+%   of the current environment (see ebrains.useEnvironment).
 %   Files that exist are kept, so running the function
 %   again adds placeholders for new objects. It also deletes the empty
 %   placeholders of objects removed since the last listing; one that

@@ -48,8 +48,8 @@ classdef MockDeviceFlowTokenClient < ebrains.iam.DeviceFlowTokenClient & ebrains
     end
 
     methods (Access = protected)
-        function config = requestOpenIdConfiguration(obj)
-            config = obj.fakeOpenIdConfiguration();
+        function config = requestOpenIdConfiguration(obj, configurationUrl)
+            config = obj.fakeOpenIdConfiguration(configurationUrl);
         end
 
         function deviceResponse = requestDeviceAuthorization(obj)

@@ -115,19 +115,19 @@ function actions = fromBucket(bucketName, localFolder, options)
 %   are left out with a warning.
 %
 %   When localFolder is a virtual bucket (see
-%   ebrains.bucket.createVirtualBucket), the sync must be of its bucket
-%   and prefix, and the listing it made becomes the manifest of the
-%   folder. The empty placeholder of an object removed since the last
-%   listing stands for nothing, so it is deleted whether or not Delete is
-%   set, as "delete" with Reason "placeholder". It is read again right
-%   before: a file that holds data by then was written into since the
-%   folder was listed, and is kept with a warning, as "skipped", since
-%   its data may exist nowhere else. A placeholder the sync did not
-%   delete, because the deletions were held back, the deletion failed or
-%   an exclude pattern left the file out of the sync, keeps its manifest
-%   entry as long as the file is still empty, so that
-%   ebrains.bucket.sync.toBucket still knows it for a placeholder rather
-%   than upload it as a new, empty object.
+%   ebrains.bucket.createVirtualBucket), the sync must be of its bucket and
+%   prefix and run in its environment (see ebrains.useEnvironment), and the
+%   listing it made becomes the manifest of the folder. The empty
+%   placeholder of an object removed since the last listing stands for
+%   nothing, so it is deleted whether or not Delete is set, as "delete"
+%   with Reason "placeholder". It is read again right before: a file that
+%   holds data by then was written into since the folder was listed, and is
+%   kept with a warning, as "skipped", since its data may exist nowhere
+%   else. A placeholder the sync did not delete, because the deletions were
+%   held back, the deletion failed or an exclude pattern left the file out
+%   of the sync, keeps its manifest entry as long as the file is still
+%   empty, so that ebrains.bucket.sync.toBucket still knows it for a
+%   placeholder rather than upload it as a new, empty object.
 %
 %   The sync refuses to delete everything: with Delete=true and an empty
 %   bucket or folder of it, it stops with an error before it changes

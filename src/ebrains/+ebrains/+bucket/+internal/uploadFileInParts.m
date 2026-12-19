@@ -11,8 +11,9 @@ function uploadFileInParts(bucketName, objectName, sourceFile, options)
 %
 %       While Resume is true, the id of the upload and the ETag of every
 %       accepted part are recorded in a manifest file in ResumeFolder,
-%       one file for each source file, bucket and object. A later call
-%       for the same source file and object continues from the first
+%       one file for each source file, bucket, object and environment
+%       (see ebrains.useEnvironment). A later call for the same source
+%       file and object in the same environment continues from the first
 %       part that is missing, and the manifest is removed once the object
 %       has been assembled. The upload starts over when the size or the
 %       modification time of the file, or the part size, differs from
@@ -301,12 +302,25 @@ function modificationTime = getModificationTime(filePath)
 end
 
 function manifestFile = getManifestFile(resumeFolder, manifest)
-% getManifestFile - Path of the manifest of an upload, named after its source file, bucket and object
+% getManifestFile - Path of the manifest of an upload, named after what identifies the upload
 %
-%   The name is the SHA-256 hash of the three, since a path and an object
-%   name together can be longer than a file name may be.
+%   These are the source file, the bucket and the object, and the
+%   environment unless it is "prod": an upload id is known only to the
+%   Data Proxy that gave it. The name is the SHA-256 hash of them, since
+%   a path and an object name together can be longer than a file name may
+%   be.
 
-    key = jsonencode([manifest.SourceFile, manifest.BucketName, manifest.ObjectName]);
+    keyParts = [manifest.SourceFile, manifest.BucketName, manifest.ObjectName];
+
+    % BucketsClient sends its requests to the Data Proxy of this
+    % preference. A key without an environment stands for "prod", which is
+    % how manifests written without one are still found.
+    environment = ebrains.getpref("Environment");
+    if environment ~= ebrains.common.enum.Environment.PROD
+        keyParts(end+1) = environment.Name;
+    end
+
+    key = jsonencode(keyParts);
     digest = java.security.MessageDigest.getInstance("SHA-256");
     hashBytes = typecast(digest.digest(unicode2native(key, "UTF-8")), "uint8");
     hashText = lower(string(reshape(dec2hex(hashBytes, 2)', 1, [])));

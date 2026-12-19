@@ -76,6 +76,7 @@ classdef VirtualBucketBrowserTest < matlab.unittest.TestCase
 
     methods (TestMethodSetup)
         function setUp(testCase)
+            testCase.applyFixture(ebrains.test.fixtures.PreferencesFixture());
             testCase.Client = ebrains.mocks.MockBucketsClient();
             folderFixture = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             testCase.Folder = string(folderFixture.Folder);
@@ -539,6 +540,27 @@ classdef VirtualBucketBrowserTest < matlab.unittest.TestCase
             testCase.verifyEqual(testCase.App.Files.Path, "Data.txt", ...
                 'Only the first of the objects is shown, under its own name.');
             testCase.verifyEqual(testCase.App.Files.State, "downloaded");
+        end
+
+        function testFolderOfOtherEnvironmentIsRefused(testCase)
+            ebrains.bucket.internal.metadata.writeBucketInfo(testCase.Folder, "my-bucket", "");
+            ebrains.useEnvironment("int")
+
+            testCase.verifyError(@() ebrains.bucket.app.VirtualBucketBrowser(testCase.Folder, ...
+                Client=testCase.Client, Visible="off"), 'EBRAINS:Bucket:OtherBucket');
+        end
+
+        function testOpenBucketIsNotUsedInOtherEnvironment(testCase)
+            testCase.openWithTwoPlaceholders()
+            ebrains.useEnvironment("int")
+
+            testCase.verifyError(@() testCase.App.updateFromBucket(), 'EBRAINS:Bucket:OtherBucket');
+            sendPageEvent("download", "a.txt")
+            sendPageEvent("openOnline")
+
+            testCase.verifySize(testCase.Alerts, [2, 2]);
+            testCase.verifyEmpty(testCase.OpenedURL);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
         end
 
         function testOtherBucketIsRefused(testCase)

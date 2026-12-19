@@ -2,7 +2,8 @@ classdef TeamsClientTest < matlab.unittest.TestCase
     % TeamsClientTest - Unit tests for ebrains.idm.api.TeamsClient
     %
     % Uses MockTeamsClient so that no request reaches the Identity
-    % Management API.
+    % Management API. The Environment preference selects the server of a
+    % request, so each test runs with the default preferences.
 
     properties
         Client ebrains.mocks.MockTeamsClient
@@ -10,6 +11,7 @@ classdef TeamsClientTest < matlab.unittest.TestCase
 
     methods (TestMethodSetup)
         function createMockClient(testCase)
+            testCase.applyFixture(ebrains.test.fixtures.PreferencesFixture());
             testCase.Client = ebrains.mocks.MockTeamsClient();
         end
     end
@@ -25,6 +27,15 @@ classdef TeamsClientTest < matlab.unittest.TestCase
             testCase.verifyEqual(result, membership);
             testCase.Client.verifyRequestMethod(1, 'GET');
             testCase.Client.verifyRequestURL(1, 'https://idm.ebrains.eu/teams/my-collab/editor');
+        end
+
+        function testGetTeamMembershipInIntEnvironment(testCase)
+            ebrains.useEnvironment("int")
+            testCase.Client.addResponse('OK', struct('users', [], 'units', [], 'groups', []));
+
+            testCase.Client.getTeamMembership("my-collab", "editor");
+
+            testCase.Client.verifyRequestURL(1, 'https://idm-int.ebrains.eu/teams/my-collab/editor');
         end
 
         function testGetTeamMembershipRejectsUnknownRole(testCase)
