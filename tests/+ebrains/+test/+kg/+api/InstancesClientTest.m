@@ -322,6 +322,28 @@ classdef InstancesClientTest < matlab.unittest.TestCase
             testCase.Client.verifyRequestURL(1, '/instancesByIds');
         end
         
+        function testGetInstancesBulkIsRetriedAfterServiceUnavailable(testCase)
+            % The bulk read is a POST that changes nothing, so it is retried.
+            rawData = '{"data": {"id1": {"data": {"@id": "id1"}, "error": null}}}';
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.addResponse('ServiceUnavailable', '');
+            testCase.Client.addResponse('OK', rawData);
+
+            result = testCase.Client.getInstancesBulk(["id1", "id2"], "RELEASED", RawOutput=true);
+
+            testCase.verifyEqual(result, rawData);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 2);
+        end
+
+        function testCreateNewInstanceIsNotRetried(testCase)
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.addResponse('ServiceUnavailable', '');
+
+            testCase.verifyError(@() testCase.Client.createNewInstance('{}', space="myspace"), ...
+                'EBRAINS:KG_API:createNewInstance:ServiceUnavailable');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 1);
+        end
+
         function testGetInstancesBulkRawOutputUsesBulkEndpointForOneId(testCase)
             % The decoded path sends a single identifier to getInstance,
             % whose response is shaped differently. The raw path must not,

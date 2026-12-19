@@ -875,6 +875,31 @@ classdef BucketFunctionsTest < matlab.unittest.TestCase
             testCase.verifyEqual(string(manifest.PartETags), """first-etag""");
         end
 
+        function testUploadFileKeepsTheManifestWhenTheCompletionTimesOut(testCase)
+            % The proxy may have assembled the object although its gateway
+            % answered 504. A repeated completion would then get the 404
+            % queued here, which makes a resumed upload send every part again.
+            sourceFile = makeSourceFile(testCase, testCase.FileSize);
+            interruptUploadAtCompletion(testCase, sourceFile, "data/big.bin");
+            manifestFile = fullfile(testCase.ResumeFolder, listFileNames(testCase.ResumeFolder));
+            testCase.Client.reset();
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.addResponse('GatewayTimeout', '');
+            testCase.Client.addResponse('NotFound', struct('detail', 'Object not found'));
+            spy = ebrains.mocks.SpyUploader();
+
+            testCase.verifyError(@() ebrains.bucket.uploadFile("my-bucket", "data/big.bin", sourceFile, ...
+                MultipartThreshold=2^20, PartSize=testCase.PartSize, ResumeFolder=testCase.ResumeFolder, ...
+                DisplayMode="Command Window", Client=testCase.Client, Uploader=spy.asFunction()), ...
+                'EBRAINS:Bucket:completeMultipartUpload:GatewayTimeout');
+
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 1);
+            testCase.verifyEmpty(spy.Calls);
+            manifest = jsondecode(fileread(manifestFile));
+            testCase.verifyEqual(manifest.UploadId, 'upload-1');
+            testCase.verifyNumElements(manifest.PartETags, 3);
+        end
+
         function testUploadFileFromAReadOnlyFolder(testCase)
             sourceFile = makeSourceFile(testCase, testCase.FileSize);
             makeReadOnly(testCase, fileparts(sourceFile));

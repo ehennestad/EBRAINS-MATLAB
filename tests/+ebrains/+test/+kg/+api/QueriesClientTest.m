@@ -168,6 +168,18 @@ classdef QueriesClientTest < matlab.unittest.TestCase
             testCase.Client.verifyRequestURL(1, 'stage=RELEASED');
         end
 
+        function testRunDynamicQueryIsRetriedAfterBadGateway(testCase)
+            % Running a query is a POST that changes nothing, so it is retried.
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.addResponse('BadGateway', '');
+            testCase.Client.addResponse('OK', struct('data', {{'result1'}}));
+
+            result = testCase.Client.runDynamicQuery('{"query": {}}');
+
+            testCase.verifyLength(result, 1);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 2);
+        end
+
         function testRunDynamicQueryRepeatsRestrictToSpaces(testCase)
             % The endpoint expects one restrictToSpaces parameter per space,
             % not a single comma separated value.

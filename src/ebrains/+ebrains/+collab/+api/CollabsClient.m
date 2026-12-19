@@ -4,6 +4,12 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
 %   Each method mirrors one endpoint under /collabs of the Collaboratory
 %   REST API.
 %
+%   A request that only reads is sent again after a 429, 502, 503 or 504
+%   response or a timeout, at most MaxRetries times (default 3; 0 turns
+%   retries off) and at most once after a 504 or a timeout. The first retry
+%   waits RetryDelay seconds (default 1), and each further one twice as long
+%   as the one before.
+%
 %   Example:
 %       client = ebrains.collab.api.CollabsClient();
 %       collabs = client.searchCollabs(search="dataset", limit=50);

@@ -5,6 +5,12 @@ classdef QueriesClient < ebrains.kg.api.base.BaseClient
 %   Requests are authenticated with the access token held by the EBRAINS
 %   token client.
 %
+%   A request is sent again after a 429, 502, 503 or 504 response or a
+%   timeout, at most MaxRetries times (default 3; 0 turns retries off) and
+%   at most once after a 504 or a timeout. The first retry waits RetryDelay
+%   seconds (default 1), and each further one twice as long as the one
+%   before.
+%
 %   Every method accepts Server=SERVER to select the KG server. SERVER
 %   must be:
 %       "prod"    - (default) The production server.
@@ -225,7 +231,9 @@ classdef QueriesClient < ebrains.kg.api.base.BaseClient
             apiURL = appendRestrictToSpaces(apiURL, repeatedParams);
             apiURL = appendFilterParameters(apiURL, filterOptions.QueryParameters);
 
-            resp = obj.sendRequest(req, apiURL);
+            % The query is posted because it is the body of the request;
+            % running it reads and changes nothing.
+            resp = obj.sendRequest(req, apiURL, IsReadOnly=true);
 
             if resp.StatusCode == "OK"
                 result = resp.Body.Data.data;

@@ -15,6 +15,12 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
 %   returnEmbedded=TF. These control which parts of an instance the
 %   server includes in the response.
 %
+%   A request that only reads is sent again after a 429, 502, 503 or 504
+%   response or a timeout, and a PUT or DELETE request after a 429 or 503,
+%   at most MaxRetries times (default 3; 0 turns retries off) and at most
+%   once after a 504 or a timeout. The first retry waits RetryDelay seconds
+%   (default 1), and each further one twice as long as the one before.
+%
 %   Instance identifiers may be given as a bare UUID or as a full KG
 %   instance IRI. The IRI prefix is stripped before the request is sent.
 %
@@ -762,10 +768,13 @@ classdef InstancesClient < ebrains.kg.api.base.BaseClient
             requiredParams = struct('stage', stage);
             fullApiURL = obj.buildApiURL(server, ENDPOINT_PATH, requiredParams, optionalParams);
 
+            % The identifiers are posted because they are the body of the
+            % request; the request only reads.
             if raw
-                response = obj.sendRequest(req, fullApiURL, obj.getOptionsForRawResponse());
+                response = obj.sendRequest(req, fullApiURL, ...
+                    obj.getOptionsForRawResponse(), IsReadOnly=true);
             else
-                response = obj.sendRequest(req, fullApiURL);
+                response = obj.sendRequest(req, fullApiURL, IsReadOnly=true);
             end
 
             if response.StatusCode ~= "OK"

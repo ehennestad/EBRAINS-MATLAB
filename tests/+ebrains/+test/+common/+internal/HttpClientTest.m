@@ -47,6 +47,229 @@ classdef HttpClientTest < matlab.unittest.TestCase
             testCase.verifyEmpty(testCase.Client.getRequest(1).Options);
         end
 
+        %% Retries
+        function testRetriesAreOnByDefault(testCase)
+            testCase.verifyEqual(testCase.Client.MaxRetries, 3);
+            testCase.verifyEqual(testCase.Client.RetryDelay, 1);
+        end
+
+        function testGetIsSentAgainAfterServiceUnavailable(testCase)
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.addResponse('ServiceUnavailable', 'busy');
+            testCase.Client.addResponse('OK', struct());
+
+            response = testCase.dispatchMethod("GET");
+
+            testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.OK);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 2);
+        end
+
+        function testReadIsRetriedAfterEachTransientStatus(testCase)
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.MaxRetries = 4;
+            for method = ["GET", "HEAD"]
+                testCase.Client.reset();
+                for status = ["TooManyRequests", "BadGateway", "ServiceUnavailable", "GatewayTimeout"]
+                    testCase.Client.addResponse(status, '');
+                end
+                testCase.Client.addResponse('OK', struct());
+
+                response = testCase.dispatchMethod(method);
+
+                testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.OK, method);
+                testCase.verifyEqual(testCase.Client.getRequestCount(), 5, method);
+            end
+        end
+
+        function testPutAndDeleteAreRetriedAfterARefusal(testCase)
+            % With 429 and 503 the server has not carried the request out.
+            testCase.Client.RetryDelay = 0;
+            for method = ["PUT", "DELETE"]
+                for status = ["TooManyRequests", "ServiceUnavailable"]
+                    testCase.Client.reset();
+                    testCase.Client.addResponse(status, '');
+                    testCase.Client.addResponse('OK', struct());
+
+                    response = testCase.dispatchMethod(method);
+
+                    label = method + " after " + status;
+                    testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.OK, label);
+                    testCase.verifyEqual(testCase.Client.getRequestCount(), 2, label);
+                end
+            end
+        end
+
+        function testPutAndDeleteAreSentOnceWhenTheOutcomeIsUnknown(testCase)
+            % The server may have carried the request out before the
+            % gateway answered 502 or 504.
+            testCase.Client.RetryDelay = 0;
+            for method = ["PUT", "DELETE"]
+                for status = ["BadGateway", "GatewayTimeout"]
+                    testCase.Client.reset();
+                    testCase.Client.addResponse(status, '');
+                    testCase.Client.addResponse('NotFound', '');
+
+                    response = testCase.dispatchMethod(method);
+
+                    label = method + " after " + status;
+                    testCase.verifyEqual(char(response.StatusCode), char(status), label);
+                    testCase.verifyEqual(testCase.Client.getRequestCount(), 1, label);
+                end
+            end
+        end
+
+        function testRetriesStopAfterMaxRetries(testCase)
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.MaxRetries = 2;
+            for i = 1:3
+                testCase.Client.addResponse('BadGateway', '');
+            end
+
+            response = testCase.dispatchMethod("GET");
+
+            testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.BadGateway);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 3);
+        end
+
+        function testEachRetryWaitsTwiceAsLong(testCase)
+            testCase.Client.RetryDelay = 0.05;
+            for i = 1:4
+                testCase.Client.addResponse('ServiceUnavailable', struct());
+            end
+
+            testCase.dispatchMethod("GET");
+
+            sentTimes = cellfun(@(request) request.Timestamp, testCase.Client.RequestHistory);
+            waitedSeconds = seconds(diff(sentTimes));
+            % Only lower bounds, since a busy machine can wait longer
+            shortestWaits = 0.9*[0.05, 0.1, 0.2];
+            testCase.verifyGreaterThanOrEqual(waitedSeconds, shortestWaits);
+        end
+
+        function testGatewayTimeoutIsRetriedOnce(testCase)
+            testCase.Client.RetryDelay = 0;
+            for i = 1:4
+                testCase.Client.addResponse('GatewayTimeout', '');
+            end
+
+            response = testCase.dispatchMethod("GET");
+
+            testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.GatewayTimeout);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 2);
+        end
+
+        function testGatewayTimeoutAndSendTimeoutShareOneRetry(testCase)
+            % The 503 in between is retried, but allows no further timeout.
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.addResponse('GatewayTimeout', '');
+            testCase.Client.addResponse('ServiceUnavailable', '');
+            testCase.Client.addError(MException('MATLAB:webservices:Timeout', 'timed out'));
+            testCase.Client.addResponse('OK', struct());
+
+            testCase.verifyError(@() testCase.dispatchMethod("GET"), 'MATLAB:webservices:Timeout');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 3);
+        end
+
+        function testZeroMaxRetriesSendsOnce(testCase)
+            testCase.Client.MaxRetries = 0;
+            testCase.Client.addResponse('ServiceUnavailable', '');
+
+            response = testCase.dispatchMethod("GET");
+
+            testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.ServiceUnavailable);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 1);
+        end
+
+        function testPostAndPatchAreSentOnce(testCase)
+            % Repeating a POST can create a second resource.
+            testCase.Client.RetryDelay = 0;
+            for method = ["POST", "PATCH"]
+                testCase.Client.reset();
+                testCase.Client.addResponse('ServiceUnavailable', '');
+
+                response = testCase.dispatchMethod(method);
+
+                testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.ServiceUnavailable);
+                testCase.verifyEqual(testCase.Client.getRequestCount(), 1, method);
+            end
+        end
+
+        function testReadOnlyPostIsRetriedAsAGet(testCase)
+            testCase.Client.RetryDelay = 0;
+            for status = ["TooManyRequests", "BadGateway", "ServiceUnavailable", "GatewayTimeout"]
+                testCase.Client.reset();
+                testCase.Client.addResponse(status, '');
+                testCase.Client.addResponse('OK', struct());
+
+                request = testCase.Client.buildRequest("POST");
+                response = testCase.Client.dispatch(request, ...
+                    matlab.net.URI("https://example.org/instancesByIds"), IsReadOnly=true);
+
+                testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.OK, status);
+                testCase.verifyEqual(testCase.Client.getRequestCount(), 2, status);
+            end
+        end
+
+        function testOtherFailureStatusIsNotRetried(testCase)
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.addResponse('InternalServerError', '');
+
+            response = testCase.dispatchMethod("GET");
+
+            testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.InternalServerError);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 1);
+        end
+
+        function testReadIsRetriedAfterATimeout(testCase)
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.addError(MException('MATLAB:webservices:Timeout', 'timed out'));
+            testCase.Client.addResponse('OK', struct());
+
+            response = testCase.dispatchMethod("GET");
+
+            testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.OK);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 2);
+        end
+
+        function testRepeatedTimeoutIsRaisedAfterOneRetry(testCase)
+            testCase.Client.RetryDelay = 0;
+            for i = 1:4
+                testCase.Client.addError(MException('MATLAB:webservices:Timeout', 'timed out'));
+            end
+
+            testCase.verifyError(@() testCase.dispatchMethod("GET"), 'MATLAB:webservices:Timeout');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 2);
+        end
+
+        function testPutAndDeleteAreSentOnceWhenTheyTimeOut(testCase)
+            testCase.Client.RetryDelay = 0;
+            for method = ["PUT", "DELETE"]
+                testCase.Client.reset();
+                testCase.Client.addError(MException('MATLAB:webservices:Timeout', 'timed out'));
+                testCase.Client.addResponse('OK', struct());
+
+                testCase.verifyError(@() testCase.dispatchMethod(method), 'MATLAB:webservices:Timeout', method);
+                testCase.verifyEqual(testCase.Client.getRequestCount(), 1, method);
+            end
+        end
+
+        function testZeroMaxRetriesRaisesTheFirstTimeout(testCase)
+            testCase.Client.MaxRetries = 0;
+            testCase.Client.addError(MException('MATLAB:webservices:Timeout', 'timed out'));
+
+            testCase.verifyError(@() testCase.dispatchMethod("GET"), 'MATLAB:webservices:Timeout');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 1);
+        end
+
+        function testOtherSendErrorIsNotRetried(testCase)
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.addError(MException('Test:SendFailed', 'failed'));
+            testCase.Client.addResponse('OK', struct());
+
+            testCase.verifyError(@() testCase.dispatchMethod("GET"), 'Test:SendFailed');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 1);
+        end
+
         %% Error reporting
         function testErrorIdHoldsPrefixOperationAndStatus(testCase)
             response = makeResponse('NotFound', 'no such thing');
@@ -85,6 +308,13 @@ classdef HttpClientTest < matlab.unittest.TestCase
             response = makeResponse('Unauthorized', 'token expired');
             testCase.verifyError(@() testCase.Client.raiseError("fetchThing", response), ...
                 'EBRAINS:Test:fetchThing:Unauthorized');
+        end
+    end
+
+    methods (Access = private)
+        function response = dispatchMethod(testCase, method)
+            request = testCase.Client.buildRequest(method);
+            response = testCase.Client.dispatch(request, matlab.net.URI("https://example.org/instances"));
         end
     end
 end
