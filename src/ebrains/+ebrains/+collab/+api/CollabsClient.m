@@ -13,7 +13,7 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
 %   Example:
 %       client = ebrains.collab.api.CollabsClient();
 %       collabs = client.searchCollabs(search="dataset", limit=50);
-%       client.createCollab("my-collab", "My collab", public=false)
+%       client.createCollab("my-collab", "My collab")
 %
 %   See also ebrains.common.constant.CollabApiBaseUrl
 
@@ -77,8 +77,8 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
         function createCollab(obj, name, title, collabOptions)
         % createCollab - Create a collab
         %
-        %   client.createCollab(name, title) creates a collab with the
-        %   given name and title. The name is the id of the collab in its
+        %   client.createCollab(name, title) creates a private collab with
+        %   the given name and title. The name is the id of the collab in its
         %   URL and in the paths of the API. The request fails with 409
         %   (Conflict) when a collab with that name exists, and also when
         %   a collab with that title exists: a title is unique across the
@@ -90,11 +90,10 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
         %       description - Description of the collab
         %       drive       - Whether the collab gets a drive
         %       chat        - Whether the collab gets a chat
-        %       public      - Whether the collab is public
-        %   A field that is not given is left out of the request, and the
-        %   service decides its value. The API documents no default for
-        %   drive, chat and public, so give public when the visibility of
-        %   the collab matters.
+        %       public      - Whether the collab is public (default false)
+        %   description, drive and chat are left out of the request when
+        %   they are not given, and the service decides their values. The
+        %   API documents no default for drive and chat.
         %
         %   The integration server answers 403 (Forbidden) to a request
         %   for the new collab for some seconds after it is created. A
@@ -113,7 +112,7 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
                 collabOptions.description (1,1) string
                 collabOptions.drive (1,1) logical
                 collabOptions.chat (1,1) logical
-                collabOptions.public (1,1) logical
+                collabOptions.public (1,1) logical = false
             end
 
             payload = struct("name", name, "title", title);

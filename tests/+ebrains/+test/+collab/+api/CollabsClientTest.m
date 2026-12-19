@@ -82,14 +82,24 @@ classdef CollabsClientTest < matlab.unittest.TestCase
             testCase.Client.verifyRequestMethod(1, 'POST');
             testCase.Client.verifyRequestURL(1, 'https://wiki.ebrains.eu/rest/v1/collabs');
             payload = jsondecode(testCase.Client.getRequestPayload(1));
-            testCase.verifyEqual(payload, struct('name', 'my-collab', 'title', 'My collab'));
+            testCase.verifyEqual(payload, ...
+                struct('name', 'my-collab', 'title', 'My collab', 'public', false));
+        end
+
+        function testCreateCollabSendsPublicWhenAsked(testCase)
+            testCase.Client.addResponse('Created', '');
+
+            testCase.Client.createCollab("my-collab", "My collab", public=true);
+
+            payload = jsondecode(testCase.Client.getRequestPayload(1));
+            testCase.verifyTrue(payload.public);
         end
 
         function testCreateCollabSendsGivenOptions(testCase)
             testCase.Client.addResponse('Created', '');
 
             testCase.Client.createCollab("my-collab", "My collab", ...
-                description="A test", drive=true, chat=false, public=false);
+                description="A test", drive=true, chat=false);
 
             payload = jsondecode(testCase.Client.getRequestPayload(1));
             expectedPayload = struct('name', 'my-collab', 'title', 'My collab', ...

@@ -107,8 +107,10 @@ instance = kgClient.getInstance(identifier, ["RELEASED", "IN_PROGRESS"]);
 ```matlab
 collabClient = ebrains.collab.api.CollabsClient();
 collabs = collabClient.searchCollabs(limit=50);
-collabClient.createCollab("my-collab", "My collab", public=false)
+collabClient.createCollab("my-collab", "My collab")
 ```
+
+`createCollab` creates a private collab; give `public=true` for a public one.
 
 The integration server of the Collaboratory answers 403 (Forbidden) to a request for a new collab for some seconds after it is created, so a request that follows `createCollab` directly may need to be repeated. `searchCollabs` can leave the new collab out for longer than those seconds.
 
