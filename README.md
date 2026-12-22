@@ -124,11 +124,14 @@ The integration server of the Collaboratory answers 403 (Forbidden) to a request
 bucketClient.deleteBucket("my-collab")
 ```
 
-### 5) List the members of a collab and add users
+### 5) List your teams and the members of a collab, and add users
 ```matlab
+teams = ebrains.idm.listTeams();
 members = ebrains.idm.listTeamMembers("my-collab");
 ```
-The argument is the name of the collab, not its title. A name that no collab has is reported as "Access Denied". The result is a table with one row per member and the variables `Name`, `Type` (`"user"`, `"unit"` or `"group"`) and `Role` (`"administrator"`, `"editor"` or `"viewer"`).
+`listTeams` returns a struct array with one element per team of the logged-in user and the fields `id`, `name`, `title` and `description`. The team of a collab has the name of the collab.
+
+The argument of `listTeamMembers` is the name of the collab, not its title. A name that no collab has is reported as "Access Denied". The result is a table with one row per member and the variables `Name`, `Type` (`"user"`, `"unit"` or `"group"`) and `Role` (`"administrator"`, `"editor"` or `"viewer"`).
 
 `addTeamUser` of `ebrains.idm.api.TeamsClient` gives a user a role in the team through the Identity Management API:
 ```matlab

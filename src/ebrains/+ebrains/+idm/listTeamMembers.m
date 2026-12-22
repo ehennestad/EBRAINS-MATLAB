@@ -26,7 +26,7 @@ function members = listTeamMembers(teamName, options)
 %       members = ebrains.idm.listTeamMembers("my-collab");
 %       editors = members(members.Role == "editor", :);
 %
-%   See also ebrains.idm.api.TeamsClient
+%   See also ebrains.idm.listTeams, ebrains.idm.api.TeamsClient
 
     arguments
         teamName (1,1) string {mustBeNonzeroLengthText}

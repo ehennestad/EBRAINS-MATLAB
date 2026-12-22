@@ -26,6 +26,71 @@ classdef TeamsClientTest < matlab.unittest.TestCase
     end
 
     methods (Test)
+        function testListTeamsOfGivenUser(testCase)
+            teams = struct('id', {'1'; '2'}, 'name', {'my-collab'; 'other-collab'}, ...
+                'description', '', 'title', {'My collab'; 'Other collab'});
+            testCase.Client.addResponse('OK', teams);
+
+            result = testCase.Client.listTeams("jdoe");
+
+            testCase.verifyEqual(result, teams);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 1);
+            testCase.Client.verifyRequestMethod(1, 'GET');
+            testCase.Client.verifyRequestURL(1, 'https://idm.ebrains.eu/teams?username=jdoe');
+        end
+
+        function testListTeamsOfLoggedInUser(testCase)
+            teams = struct('id', '1', 'name', 'my-collab', 'description', '', 'title', 'My collab');
+            testCase.Client.addResponse('OK', struct('preferred_username', 'ada'));
+            testCase.Client.addResponse('OK', teams);
+
+            result = testCase.Client.listTeams();
+
+            testCase.verifyEqual(result, teams);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 2);
+            testCase.Client.verifyRequestURL(1, 'https://idm.ebrains.eu/users/userinfo');
+            testCase.Client.verifyRequestURL(2, 'https://idm.ebrains.eu/teams?username=ada');
+        end
+
+        function testListTeamsInIntEnvironment(testCase)
+            ebrains.useEnvironment("int")
+            testCase.Client.addResponse('OK', struct('preferred_username', 'ada'));
+            testCase.Client.addResponse('OK', struct('id', '1', 'name', 'my-collab'));
+
+            testCase.Client.listTeams();
+
+            testCase.Client.verifyRequestURL(1, 'https://idm-int.ebrains.eu/users/userinfo');
+            testCase.Client.verifyRequestURL(2, 'https://idm-int.ebrains.eu/teams?username=ada');
+        end
+
+        function testListTeamsRejectsEmptyUsername(testCase)
+            testCase.verifyError(@() testCase.Client.listTeams(""), ...
+                'MATLAB:validators:mustBeNonzeroLengthText');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 0);
+        end
+
+        function testListTeamsOfAnotherUserForbidden(testCase)
+            % Answer of idm.ebrains.eu on 2026-12-08 to a user who asks for
+            % the teams of another account, without its timestamp
+            body = struct('statusCode', 403, ...
+                'message', 'Administrator rights required to retrieve teams for user ''jdoe''');
+            testCase.Client.addResponse('Forbidden', body);
+
+            testCase.verifyError(@() testCase.Client.listTeams("jdoe"), ...
+                'EBRAINS:Idm:listTeams:Forbidden');
+        end
+
+        function testListTeamsStopsWhenUserInfoFails(testCase)
+            % Answer of idm.ebrains.eu on 2026-12-08 to a token that is not
+            % valid, without its timestamp
+            body = struct('statusCode', 401, 'message', 'Unauthorized');
+            testCase.Client.addResponse('Unauthorized', body);
+
+            testCase.verifyError(@() testCase.Client.listTeams(), ...
+                'EBRAINS:Idm:getLoggedInUsername:Unauthorized');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 1);
+        end
+
         function testGetTeamMembershipSuccess(testCase)
             users = struct('username', {'ada'; 'grace'}, 'firstName', {'Ada'; 'Grace'});
             membership = struct('users', users, 'units', [], 'groups', []);
