@@ -2,10 +2,13 @@ function teams = listTeams(username, options)
 % listTeams - List the teams of a user
 %
 %   Syntax:
-%       teams = ebrains.idm.listTeams() returns a struct array with one
-%       element per team of the logged-in user, with the fields id, name,
-%       title and description. The team of a collab has the name of the
-%       collab, which ebrains.idm.listTeamMembers takes.
+%       teams = ebrains.idm.listTeams() returns a table with one row per
+%       team of the logged-in user. The team of a collab has the name of
+%       the collab. The variables are strings:
+%           Name        : Name of the team, which listTeamMembers takes
+%           Title       : Title of the team
+%           Description : Description of the team, "" when it has none
+%           Id          : Identifier of the team
 %
 %       teams = ebrains.idm.listTeams(username) returns the teams of the
 %       user with the given username. Only an administrator of the
@@ -23,7 +26,7 @@ function teams = listTeams(username, options)
 %
 %   Example:
 %       teams = ebrains.idm.listTeams();
-%       members = ebrains.idm.listTeamMembers(teams(1).name);
+%       members = ebrains.idm.listTeamMembers(teams.Name(1));
 %
 %   See also ebrains.idm.listTeamMembers, ebrains.idm.api.TeamsClient
 
@@ -34,8 +37,30 @@ function teams = listTeams(username, options)
     end
 
     if ismissing(username)
-        teams = options.Client.listTeams();
+        entries = options.Client.listTeams();
     else
-        teams = options.Client.listTeams(username);
+        entries = options.Client.listTeams(username);
     end
+
+    teams = table( ...
+        getTextColumn(entries, "name"), ...
+        getTextColumn(entries, "title"), ...
+        getTextColumn(entries, "description"), ...
+        getTextColumn(entries, "id"), ...
+        'VariableNames', ["Name", "Title", "Description", "Id"]);
+end
+
+function textColumn = getTextColumn(entries, fieldName)
+% getTextColumn - String column with the values of one field of the teams
+
+    % An empty JSON list is decoded to [], which has no fields to read
+    if isempty(entries)
+        textColumn = strings(0, 1);
+        return
+    end
+
+    % A JSON null is decoded to [], which string does not convert
+    values = {entries.(fieldName)};
+    values(cellfun(@isempty, values)) = {''};
+    textColumn = reshape(string(values), [], 1);
 end

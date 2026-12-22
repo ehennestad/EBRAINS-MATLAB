@@ -129,7 +129,7 @@ bucketClient.deleteBucket("my-collab")
 teams = ebrains.idm.listTeams();
 members = ebrains.idm.listTeamMembers("my-collab");
 ```
-`listTeams` returns a struct array with one element per team of the logged-in user and the fields `id`, `name`, `title` and `description`. The team of a collab has the name of the collab.
+`listTeams` returns a table with one row per team of the logged-in user and the variables `Name`, `Title`, `Description` and `Id`. The team of a collab has the name of the collab.
 
 The argument of `listTeamMembers` is the name of the collab, not its title. A name that no collab has is reported as "Access Denied". The result is a table with one row per member and the variables `Name`, `Type` (`"user"`, `"unit"` or `"group"`) and `Role` (`"administrator"`, `"editor"` or `"viewer"`).
 

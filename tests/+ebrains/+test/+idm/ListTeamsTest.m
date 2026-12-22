@@ -19,26 +19,53 @@ classdef ListTeamsTest < matlab.unittest.TestCase
 
     methods (Test)
         function testListsTeamsOfLoggedInUser(testCase)
-            teams = struct('id', '1', 'name', 'my-collab', 'description', '', 'title', 'My collab');
+            entries = struct('id', {'1'; '2'}, 'name', {'my-collab'; 'other-collab'}, ...
+                'description', {'Test data'; ''}, 'title', {'My collab'; 'Other collab'});
             testCase.Client.addResponse('OK', struct('preferred_username', 'ada'));
-            testCase.Client.addResponse('OK', teams);
+            testCase.Client.addResponse('OK', entries);
 
-            result = ebrains.idm.listTeams(Client=testCase.Client);
+            teams = ebrains.idm.listTeams(Client=testCase.Client);
 
-            testCase.verifyEqual(result, teams);
+            expected = table( ...
+                ["my-collab"; "other-collab"], ...
+                ["My collab"; "Other collab"], ...
+                ["Test data"; ""], ...
+                ["1"; "2"], ...
+                'VariableNames', ["Name", "Title", "Description", "Id"]);
+            testCase.verifyEqual(teams, expected);
             testCase.Client.verifyRequestURL(1, 'https://idm.ebrains.eu/users/userinfo');
             testCase.Client.verifyRequestURL(2, 'https://idm.ebrains.eu/teams?username=ada');
         end
 
         function testListsTeamsOfGivenUser(testCase)
-            teams = struct('id', '1', 'name', 'my-collab', 'description', '', 'title', 'My collab');
-            testCase.Client.addResponse('OK', teams);
+            entries = struct('id', '1', 'name', 'my-collab', 'description', '', 'title', 'My collab');
+            testCase.Client.addResponse('OK', entries);
 
-            result = ebrains.idm.listTeams("jdoe", Client=testCase.Client);
+            teams = ebrains.idm.listTeams("jdoe", Client=testCase.Client);
 
-            testCase.verifyEqual(result, teams);
+            testCase.verifyEqual(teams.Name, "my-collab");
             testCase.verifyEqual(testCase.Client.getRequestCount(), 1);
             testCase.Client.verifyRequestURL(1, 'https://idm.ebrains.eu/teams?username=jdoe');
+        end
+
+        function testDescriptionThatIsNullBecomesEmptyText(testCase)
+            entries = jsondecode(['[{"id":"1","name":"my-collab","title":"My collab","description":null},' ...
+                '{"id":"2","name":"other-collab","title":"Other collab","description":"Test data"}]']);
+            testCase.Client.addResponse('OK', entries);
+
+            teams = ebrains.idm.listTeams("jdoe", Client=testCase.Client);
+
+            testCase.verifyEqual(teams.Description, [""; "Test data"]);
+        end
+
+        function testNoTeamsGiveEmptyTableWithVariables(testCase)
+            testCase.Client.addResponse('OK', []);
+
+            teams = ebrains.idm.listTeams("jdoe", Client=testCase.Client);
+
+            testCase.verifySize(teams, [0, 4]);
+            testCase.verifyEqual(string(teams.Properties.VariableNames), ["Name", "Title", "Description", "Id"]);
+            testCase.verifyClass(teams.Name, 'string');
         end
 
         function testRejectsEmptyUsername(testCase)
