@@ -4,7 +4,8 @@ function logout()
 %   credentials flow, together with the access tokens, refresh tokens and
 %   client credentials they hold. Requests are then sent without a token,
 %   or open a login when the AutoLogin preference is true, until you log
-%   in again with ebrains.login.
+%   in again with ebrains.login. This logs you out of every environment,
+%   not only of the current one (see ebrains.useEnvironment).
 %
 %   The tokens are only removed from MATLAB. They are not revoked at the
 %   EBRAINS identity provider, so a copy of an access token stays valid
@@ -14,7 +15,7 @@ function logout()
 %   loaded again by the next request, and LOGOUT warns when the variable
 %   is set. Run unsetenv("EBRAINS_TOKEN") to stop using it.
 %
-%   See also login, ebrains.iam.getTokenClient
+%   See also login, useEnvironment, ebrains.iam.getTokenClient
 
     ebrains.iam.OidcTokenClient.resetAll()
 

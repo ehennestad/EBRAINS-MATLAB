@@ -9,6 +9,9 @@ function info = readBucketInfo(rootFolder)
 %                    name that ends with "/"
 %       ListedTime : When the manifest was last made from a listing, as a
 %                    datetime in UTC, or NaT if it never was
+%       Environment: The EBRAINS environment whose bucket it is, an
+%                    ebrains.common.enum.Environment. A file without the
+%                    field environment is of "prod".
 %   A folder without the file gives a 0x0 struct with those fields.
 %
 %   A file of a format version greater than this toolbox knows is an
@@ -20,7 +23,8 @@ function info = readBucketInfo(rootFolder)
 %   that is not a nonempty text, a prefix that is neither "" nor a folder
 %   name with a trailing "/" that stays below the bucket, or a listed_at
 %   that is missing or neither null nor a time written as
-%   "2024-01-02T03:04:05Z".
+%   "2024-01-02T03:04:05Z". The same error is raised for an environment
+%   that is not the Name of an ebrains.common.enum.Environment.
 %
 %   See also ebrains.bucket.internal.metadata.writeBucketInfo
 
@@ -28,7 +32,7 @@ function info = readBucketInfo(rootFolder)
         rootFolder (1,1) string
     end
 
-    info = struct("BucketName", {}, "Prefix", {}, "ListedTime", {});
+    info = struct("BucketName", {}, "Prefix", {}, "ListedTime", {}, "Environment", {});
     filePath = fullfile(rootFolder, ebrains.bucket.internal.metadata.folderName(), "bucket.json");
     if ~isfile(filePath)
         return
@@ -86,9 +90,23 @@ function info = readBucketInfo(rootFolder)
         listedTime = ebrains.bucket.internal.metadata.parseTimes(listedText);
     end
 
+    environment = ebrains.common.enum.Environment.PROD;
+    if isfield(data, "environment")
+        knownEnvironments = enumeration("ebrains.common.enum.Environment");
+        isNamed = false(size(knownEnvironments));
+        if isTextScalar(data.environment)
+            isNamed = [knownEnvironments.Name] == string(data.environment);
+        end
+        if ~any(isNamed)
+            throw(invalid("environment is not the name of an EBRAINS environment this toolbox knows"))
+        end
+        environment = knownEnvironments(isNamed);
+    end
+
     info(1).BucketName = string(data.bucket);
     info(1).Prefix = string(data.prefix);
     info(1).ListedTime = listedTime;
+    info(1).Environment = environment;
 end
 
 function tf = isTextScalar(value)

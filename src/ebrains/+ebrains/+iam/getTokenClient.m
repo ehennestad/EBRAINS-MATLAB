@@ -19,10 +19,15 @@ function tokenClient = getTokenClient(options)
 %   interaction. The default is the AutoRenew preference (see
 %   ebrains.getpref).
 %
+%   The token clients are stored per environment, and the one returned is
+%   that of the environment the Environment preference names (see
+%   ebrains.useEnvironment).
+%
 %   A token given through the EBRAINS_TOKEN environment variable is held
 %   by the client credentials client, which cannot renew it. Once such a
 %   token has expired the device flow client is used instead, so that
-%   logging in with ebrains.login takes effect.
+%   logging in with ebrains.login takes effect. The token is used in
+%   whichever environment is current, also when the other one issued it.
 %
 %   Set the environment variable
 %   EBRAINS_MATLAB_FORCE_CLIENT_CREDENTIALS_OAUTH_FLOW to "true" to never
@@ -33,8 +38,8 @@ function tokenClient = getTokenClient(options)
 %   would fail with advice to log in through the device flow instead.
 %
 %   See also ebrains.login, ebrains.logout, ebrains.copyToken,
-%   ebrains.getTokenInfo, ebrains.getpref, OidcTokenClient,
-%   DeviceFlowTokenClient, ClientCredentialsFlowTokenClient
+%   ebrains.getTokenInfo, ebrains.getpref, ebrains.useEnvironment,
+%   OidcTokenClient, DeviceFlowTokenClient, ClientCredentialsFlowTokenClient
 
     arguments
         options.Interactive (1,1) logical = true

@@ -22,8 +22,8 @@ classdef MockClientCredentialsFlowTokenClient < ebrains.iam.ClientCredentialsFlo
     end
 
     methods (Access = protected)
-        function config = requestOpenIdConfiguration(obj)
-            config = obj.fakeOpenIdConfiguration();
+        function config = requestOpenIdConfiguration(obj, configurationUrl)
+            config = obj.fakeOpenIdConfiguration(configurationUrl);
         end
 
         function tokenResponse = requestToken(obj, formFields)

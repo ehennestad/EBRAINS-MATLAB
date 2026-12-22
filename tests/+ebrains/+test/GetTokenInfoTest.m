@@ -45,5 +45,24 @@ classdef GetTokenInfoTest < ebrains.test.iam.TokenClientTestCase
 
             testCase.verifyError(@() ebrains.getTokenInfo(), 'EBRAINS:IAM:MalformedToken');
         end
+
+        function testReturnsTheClaimsOfTheTokenOfTheEnvironment(testCase)
+            prodClaims = struct('sub', 'subject-prod', 'exp', 4102444800);
+            intClaims = struct('sub', 'subject-int', 'exp', 4102444800);
+
+            prodClient = ebrains.mocks.MockDeviceFlowTokenClient();
+            prodClient.seedTokens(ebrains.mocks.makeTestJwt(prodClaims), "refresh-prod", 7200);
+            testCase.installSingleton(testCase.DeviceFlowSingletonName, prodClient);
+
+            ebrains.useEnvironment("int")
+            intClient = ebrains.mocks.MockDeviceFlowTokenClient();
+            intClient.seedTokens(ebrains.mocks.makeTestJwt(intClaims), "refresh-int", 7200);
+            testCase.installSingleton(testCase.IntDeviceFlowSingletonName, intClient);
+
+            testCase.verifyEqual(ebrains.getTokenInfo(), intClaims);
+
+            ebrains.useEnvironment("prod")
+            testCase.verifyEqual(ebrains.getTokenInfo(), prodClaims);
+        end
     end
 end

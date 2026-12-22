@@ -15,6 +15,21 @@ classdef OidcTokenClientTest < ebrains.test.iam.TokenClientTestCase
             testCase.verifyTrue(ismissing(client.ExpiresIn));
         end
 
+        function testLogsInToTheEnvironmentItWasMadeFor(testCase)
+            prodClient = ebrains.mocks.MockClientCredentialsFlowTokenClient();
+            ebrains.useEnvironment("int")
+            intClient = ebrains.mocks.MockClientCredentialsFlowTokenClient();
+            ebrains.useEnvironment("prod")
+
+            for client = {prodClient, intClient}
+                client{1}.addTokenResponse(struct('access_token', 'abc', 'expires_in', 3600));
+                client{1}.authenticate();
+            end
+
+            testCase.verifyMatches(prodClient.ConfigurationUrls, "^https://iam\.ebrains\.eu/");
+            testCase.verifyMatches(intClient.ConfigurationUrls, "^https://iam-int\.ebrains\.eu/");
+        end
+
         function testTokenFromEnvironmentIsUsedWithoutRequest(testCase)
             token = ebrains.mocks.makeTestJwt();
             setenv("EBRAINS_TOKEN", token);

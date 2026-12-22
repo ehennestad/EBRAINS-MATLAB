@@ -52,5 +52,21 @@ classdef CopyTokenTest < ebrains.test.iam.TokenClientTestCase
 
             testCase.verifyEqual(client.ClipboardTexts, "fresh");
         end
+
+        function testCopiesTheTokenOfTheEnvironment(testCase)
+            prodClient = ebrains.mocks.MockDeviceFlowTokenClient();
+            prodClient.seedTokens("access-prod", "refresh-prod", 7200);
+            testCase.installSingleton(testCase.DeviceFlowSingletonName, prodClient);
+
+            ebrains.useEnvironment("int")
+            intClient = ebrains.mocks.MockDeviceFlowTokenClient();
+            intClient.seedTokens("access-int", "refresh-int", 7200);
+            testCase.installSingleton(testCase.IntDeviceFlowSingletonName, intClient);
+
+            ebrains.copyToken();
+
+            testCase.verifyEqual(intClient.ClipboardTexts, "access-int");
+            testCase.verifyEmpty(prodClient.ClipboardTexts);
+        end
     end
 end

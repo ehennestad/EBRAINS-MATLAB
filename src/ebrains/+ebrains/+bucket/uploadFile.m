@@ -12,8 +12,9 @@ function uploadFile(bucketName, objectName, sourceFile, options)
 %       the last part has arrived. The Data Proxy accepts at most 5 GiB
 %       in a single request. While Resume is true, the progress of a
 %       multipart upload is recorded in a manifest file in ResumeFolder,
-%       and a later call with the same source file and object sends only
-%       the parts that are still missing, provided the size and the
+%       and a later call with the same source file and object, in the
+%       same environment (see ebrains.useEnvironment), sends only the
+%       parts that are still missing, provided the size and the
 %       modification time of the file are unchanged and the Data Proxy
 %       still knows the upload. The manifest is removed once the object
 %       has been assembled. An error of a resumed upload names the

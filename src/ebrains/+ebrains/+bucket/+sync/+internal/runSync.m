@@ -18,7 +18,7 @@ function actions = runSync(direction, localFolder, bucketName, syncOptions, clie
 %   the object may be the only copy of its data. The row is skipped with the reason.
 %   When localFolder is a virtual bucket (see
 %   ebrains.bucket.internal.metadata.readBucketInfo), the sync must be of
-%   its bucket and prefix, a sync to the bucket leaves its placeholders
+%   its bucket, prefix and environment, a sync to the bucket leaves its placeholders
 %   alone, a sync from the bucket deletes the placeholders of removed
 %   objects, and its manifest is updated from the listing the sync made.
 %   Such a placeholder is deleted only while it is still empty: a file
@@ -56,8 +56,8 @@ function actions = runSync(direction, localFolder, bucketName, syncOptions, clie
         remoteLabel = remoteLabel + ", folder """ + prefix + """";
     end
 
-    % A virtual bucket of another bucket or folder would end up holding the
-    % objects of two. A dry run changes nothing, so it shows the plan with
+    % A virtual bucket of another bucket, folder or environment would end up
+    % holding the objects of two. A dry run changes nothing, so it shows the plan with
     % the refusal instead of stopping.
     bucketInfo = ebrains.bucket.internal.metadata.readBucketInfo(localFolder);
     otherBucket = ebrains.bucket.internal.metadata.otherBucketRefusal(bucketInfo, bucketName, prefix);
