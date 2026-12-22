@@ -13,6 +13,7 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
 %   Example:
 %       client = ebrains.collab.api.CollabsClient();
 %       collabs = client.searchCollabs(search="dataset", limit=50);
+%       client.createCollab("my-collab", "My collab")
 %
 %   See also ebrains.common.constant.CollabApiBaseUrl
 
@@ -70,6 +71,63 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
                 collabs = response.Body.Data;
             else
                 obj.throwError("searchCollabs", response)
+            end
+        end
+
+        function createCollab(obj, name, title, collabOptions)
+        % createCollab - Create a collab
+        %
+        %   client.createCollab(name, title) creates a private collab with
+        %   the given name and title. The name is the id of the collab in its
+        %   URL and in the paths of the API. The request fails with 409
+        %   (Conflict) when a collab with that name exists, and also when
+        %   a collab with that title exists: a title is unique across the
+        %   whole Collaboratory, not only among your own collabs (seen on
+        %   the integration server, wiki-int.ebrains.eu).
+        %
+        %   client.createCollab(name, title, Name=Value) also sets fields
+        %   of the request body:
+        %       description - Description of the collab
+        %       drive       - Whether the collab gets a drive
+        %       chat        - Whether the collab gets a chat
+        %       public      - Whether the collab is public (default false)
+        %   description, drive and chat are left out of the request when
+        %   they are not given, and the service decides their values. The
+        %   API documents no default for drive and chat.
+        %
+        %   The integration server answers 403 (Forbidden) to a request
+        %   for the new collab for some seconds after it is created. A
+        %   request that follows createCollab directly may therefore need
+        %   to be repeated. searchCollabs can leave the new collab out for
+        %   longer than those seconds.
+        %
+        %   Creating a collab needs a token with the scope clb.wiki.write,
+        %   which the device flow requests by default (see
+        %   ebrains.iam.enum.Scope).
+
+            arguments
+                obj (1,1) ebrains.collab.api.CollabsClient
+                name (1,1) string {mustBeNonzeroLengthText}
+                title (1,1) string {mustBeNonzeroLengthText}
+                collabOptions.description (1,1) string
+                collabOptions.drive (1,1) logical
+                collabOptions.chat (1,1) logical
+                collabOptions.public (1,1) logical = false
+            end
+
+            payload = struct("name", name, "title", title);
+            optionNames = string(fieldnames(collabOptions))';
+            for optionName = optionNames
+                payload.(optionName) = collabOptions.(optionName);
+            end
+
+            request = obj.initializeRequestMessage("POST", JSONPayload=jsonencode(payload));
+            apiUri = ebrains.common.internal.buildApiUri(...
+                ebrains.common.constant.CollabApiBaseUrl(), "collabs");
+            response = obj.sendRequest(request, apiUri);
+
+            if response.StatusCode ~= matlab.net.http.StatusCode.Created
+                obj.throwError("createCollab", response)
             end
         end
     end

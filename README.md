@@ -23,7 +23,7 @@ Lightweight MATLAB helpers and API clients for working with EBRAINS services: au
 - List, upload, download, rename, and delete objects in Data Proxy buckets, and compute bucket sizes
 - Sync a local folder to a bucket, or a bucket to a local folder, sending only new and changed files
 - Read, create, update, release, and delete Knowledge Graph instances, and run dynamic queries
-- Search collabs through the Collaboratory API
+- Search and create collabs through the Collaboratory API
 - List the users, units and groups of a collab and their roles through the Identity Management API
 
 ## Requirements
@@ -103,11 +103,16 @@ Lookups default to the `RELEASED` stage. Pass a stage vector in order of prefere
 instance = kgClient.getInstance(identifier, ["RELEASED", "IN_PROGRESS"]);
 ```
 
-### 4) Search collabs
+### 4) Search and create collabs
 ```matlab
 collabClient = ebrains.collab.api.CollabsClient();
 collabs = collabClient.searchCollabs(limit=50);
+collabClient.createCollab("my-collab", "My collab")
 ```
+
+`createCollab` creates a private collab; give `public=true` for a public one.
+
+The integration server of the Collaboratory answers 403 (Forbidden) to a request for a new collab for some seconds after it is created, so a request that follows `createCollab` directly may need to be repeated. `searchCollabs` can leave the new collab out for longer than those seconds.
 
 ### 5) List the members of a collab
 ```matlab
