@@ -208,6 +208,26 @@ classdef HttpClientTest < matlab.unittest.TestCase
             testCase.verifyEqual(testCase.Client.getRequestCount(), 3);
         end
 
+        function testTimeoutIsNotRetriedWhenTheCallerAsksNotTo(testCase)
+            % A caller that answers a timeout by asking for less turns off
+            % the retry after a timeout, and keeps the one after a refusal.
+            testCase.Client.RetryDelay = 0;
+            request = testCase.Client.buildRequest("GET");
+            apiUri = matlab.net.URI("https://example.org/instances");
+            testCase.Client.addResponse('ServiceUnavailable', '');
+            testCase.Client.addResponse('GatewayTimeout', '');
+            testCase.Client.addError(MException('MATLAB:webservices:Timeout', 'timed out'));
+
+            response = testCase.Client.dispatch(request, apiUri, RetryAfterTimeout=false);
+
+            testCase.verifyEqual(response.StatusCode, matlab.net.http.StatusCode.GatewayTimeout);
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 2);
+            testCase.verifyError( ...
+                @() testCase.Client.dispatch(request, apiUri, RetryAfterTimeout=false), ...
+                'MATLAB:webservices:Timeout');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 3);
+        end
+
         function testZeroMaxRetriesSendsOnce(testCase)
             testCase.Client.MaxRetries = 0;
             testCase.Client.addResponse('ServiceUnavailable', '');
