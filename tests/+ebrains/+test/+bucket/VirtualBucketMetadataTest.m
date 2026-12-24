@@ -286,6 +286,20 @@ classdef VirtualBucketMetadataTest < matlab.unittest.TestCase
             testCase.verifyEqual(manifest.Bytes, [3; 4]);
         end
 
+        function testCreateVirtualBucketWithIncludeCreatesMatchingPlaceholders(testCase)
+            addListing(testCase.Client, ["set/a.nwb", "set/sub/b.dat", "set/sub/c.nwb"], [3, 4, 5]);
+
+            ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, Prefix="set", ...
+                Include="*.nwb", Client=testCase.Client);
+
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "a.nwb")));
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "sub", "c.nwb")));
+            testCase.verifyFalse(isfile(fullfile(testCase.Folder, "sub", "b.dat")));
+            manifest = ebrains.bucket.internal.metadata.readManifest(testCase.Folder);
+            testCase.verifyEqual(manifest.Path, ["a.nwb"; "sub/b.dat"; "sub/c.nwb"], ...
+                'The manifest records every object of the listing.');
+        end
+
         function testCreateVirtualBucketRecordsTheFolderInTheList(testCase)
             addListing(testCase.Client, "set/a.txt", 3);
             before = datetime("now", TimeZone="UTC");

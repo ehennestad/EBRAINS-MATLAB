@@ -123,6 +123,32 @@ classdef SyncTest < matlab.unittest.TestCase
             testCase.verifyEqual(kept.Path, ["sub/b.tmpx"; "other/raw/scratch/y.dat"; "keep.txt"]);
         end
 
+        function testIncludeKeepsMatchesAtAnyDepthAndAnchoredPaths(testCase)
+            files = makeFiles(["a.nwb", "sub-01/b.nwb", "sub-01/ses-1/c.dat", "sub-02/d.dat", ...
+                "x_ephys/e.dat", "f_ephys.dat", "other/sub-01/g.dat"], ones(1, 7));
+
+            kept = ebrains.bucket.sync.internal.includeFiles(files, ["*.nwb", "sub-01/*", "*_ephys*"]);
+
+            testCase.verifyEqual(kept.Path, ["a.nwb"; "sub-01/b.nwb"; "sub-01/ses-1/c.dat"; ...
+                "x_ephys/e.dat"; "f_ephys.dat"]);
+        end
+
+        function testIncludeWithoutPatternsKeepsEveryFile(testCase)
+            files = makeFiles(["a.txt", "sub/b.txt"], [1, 1]);
+
+            kept = ebrains.bucket.sync.internal.includeFiles(files, string.empty);
+
+            testCase.verifyEqual(kept, files);
+        end
+
+        function testIncludeIgnoresCaseWhenAsked(testCase)
+            files = makeFiles(["a.NWB", "b.dat"], [1, 1]);
+
+            kept = ebrains.bucket.sync.internal.includeFiles(files, "*.nwb", IgnoreCase=true);
+
+            testCase.verifyEqual(kept.Path, "a.NWB");
+        end
+
         function testExcludeIgnoresTrailingSlashLikeGitignore(testCase)
             files = makeFiles([".git/config", "src/.git/HEAD", "build/a.o", "raw/scratch/x.dat", ...
                 "other/raw/scratch/y.dat", "keep.txt"], ones(1, 6));
@@ -849,6 +875,33 @@ classdef SyncTest < matlab.unittest.TestCase
             testCase.verifyEqual(fileread(fullfile(target, "sub", "b.txt")), 'abc');
             testCase.Client.verifyRequestURL(3, '/buckets/my-bucket/set/a.txt');
             testCase.Client.verifyRequestURL(4, '/buckets/my-bucket/set/sub/b.txt');
+        end
+
+        function testSyncFromBucketDownloadsOnlyIncludedFiles(testCase)
+            writeFile(fullfile(testCase.Folder, "notes.txt"), "abc");
+            addListing(testCase.Client, makeObjects(["a.nwb", "sub/b.nwb", "c.dat"], [3, 3, 3]));
+            addDownloadUrls(testCase.Client, 2);
+
+            actions = ebrains.bucket.sync.fromBucket("my-bucket", testCase.Folder, ...
+                Include="*.nwb", Delete=true, Downloader=@writeAbc, ...
+                Client=testCase.Client, Verbose=false);
+
+            testCase.verifyEqual(actions.Path, ["a.nwb"; "sub/b.nwb"]);
+            testCase.verifyEqual(actions.Action, ["download"; "download"]);
+            testCase.verifyFalse(isfile(fullfile(testCase.Folder, "c.dat")));
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "notes.txt")), ...
+                'A file that no include pattern matches must not be deleted.');
+        end
+
+        function testSyncFromBucketAppliesExcludeAfterInclude(testCase)
+            addListing(testCase.Client, makeObjects(["sub-01/a.nwb", "sub-01/b.tmp", "c.nwb"], [3, 3, 3]));
+
+            actions = ebrains.bucket.sync.fromBucket("my-bucket", testCase.Folder, ...
+                Include="sub-01/*", Exclude="*.tmp", DryRun=true, ...
+                Downloader=@writeAbc, Client=testCase.Client, Verbose=false);
+
+            testCase.verifyEqual(actions.Path, "sub-01/a.nwb");
+            testCase.verifyEmpty(listFileNames(testCase.Folder));
         end
 
         function testSyncFromBucketSkipsFilesDownloadedAfterUpload(testCase)

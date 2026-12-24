@@ -15,6 +15,11 @@ function createVirtualBucket(bucketName, virtualBucketRootPath, options)
 %           ebrains.bucket.sync.fromBucket: the object "results/a.txt" of
 %           Prefix "results/" becomes the file "a.txt".
 %
+%       ebrains.bucket.createVirtualBucket(..., Include=PATTERNS) creates
+%           placeholders only for the objects whose path below the prefix
+%           matches a wildcard pattern, such as "*.nwb" or "sub-01/*" (see
+%           ebrains.bucket.sync.internal.includeFiles).
+%
 %   The folder .ebrains at the root records the bucket, the prefix and the
 %   objects of the listing (see ebrains.bucket.internal.metadata.folderName),
 %   which ebrains.bucket.app.VirtualBucketBrowser and the sync functions
@@ -37,6 +42,12 @@ function createVirtualBucket(bucketName, virtualBucketRootPath, options)
 %       Prefix  : Folder of the bucket to create, such as "results/". A
 %                 missing trailing "/" is added. Default is "", the whole
 %                 bucket.
+%       Include : Wildcard patterns of the paths to create placeholders
+%                 for. Default is empty, every object. The manifest
+%                 records every object of the listing all the same, as for
+%                 an object that gets no placeholder, so that a later run
+%                 with other patterns, or a sync, knows the placeholders
+%                 that exist.
 %       Verbose : Print progress while the pages of the listing arrive.
 %       Client  : ebrains.bucket.api.BucketsClient that sends the requests.
 %                 Meant for tests and custom clients; a default client is
@@ -46,6 +57,7 @@ function createVirtualBucket(bucketName, virtualBucketRootPath, options)
         bucketName (1,1) string
         virtualBucketRootPath (1,1) string
         options.Prefix (1,1) string = ""
+        options.Include string = string.empty
         options.Verbose = false
         options.Client (1,1) ebrains.bucket.api.BucketsClient = ebrains.bucket.api.BucketsClient()
     end
@@ -100,9 +112,10 @@ function createVirtualBucket(bucketName, virtualBucketRootPath, options)
     % listedFiles holds the files below the prefix whose names are plain
     % relative paths below it (see ebrains.bucket.sync.internal.listRemoteFiles,
     % which warns about the others), the same files the manifest records.
-    nFiles = height(listedFiles);
+    includedFiles = ebrains.bucket.sync.internal.includeFiles(listedFiles, options.Include);
+    nFiles = height(includedFiles);
     pathsWithoutPlaceholder = ebrains.bucket.internal.createPlaceholderFiles( ...
-        virtualBucketRootPath, listedFiles.Path);
+        virtualBucketRootPath, includedFiles.Path);
     if options.Verbose
         fprintf("Created %d/%d virtual files\n", nFiles - numel(pathsWithoutPlaceholder), nFiles)
     end

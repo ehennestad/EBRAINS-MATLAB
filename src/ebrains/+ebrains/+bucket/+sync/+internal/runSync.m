@@ -8,7 +8,8 @@ function actions = runSync(direction, localFolder, bucketName, syncOptions, clie
 %   describes the table it returns. syncOptions is an
 %   ebrains.bucket.sync.SyncOptions and client the BucketsClient that sends the
 %   requests. The sync works in four steps:
-%       1. List the files on both sides, without the excluded ones.
+%       1. List the files on both sides, without the excluded ones, and
+%          only the included ones when Include is given.
 %       2. Plan what to copy and delete (ebrains.bucket.sync.internal.planSync).
 %       3. Copy the new and changed files.
 %       4. Delete the extraneous files, if asked to and no copy failed.
@@ -91,6 +92,13 @@ function actions = runSync(direction, localFolder, bucketName, syncOptions, clie
     localFiles = ebrains.bucket.sync.internal.excludeFiles(localFiles, excludePatterns, ...
         IgnoreCase=ignoreCase);
     remoteFiles = ebrains.bucket.sync.internal.excludeFiles(remoteFiles, excludePatterns, ...
+        IgnoreCase=ignoreCase);
+    % Files that no include pattern matches are left alone, as excluded
+    % files are; the manifest of a virtual bucket is updated from the
+    % listings before either filter.
+    localFiles = ebrains.bucket.sync.internal.includeFiles(localFiles, syncOptions.Include, ...
+        IgnoreCase=ignoreCase);
+    remoteFiles = ebrains.bucket.sync.internal.includeFiles(remoteFiles, syncOptions.Include, ...
         IgnoreCase=ignoreCase);
 
     % The files of a local folder that could not be read are missing from

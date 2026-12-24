@@ -48,6 +48,12 @@ function actions = fromBucket(bucketName, localFolder, options)
 %                     A local file that was edited after it was downloaded
 %                     keeps its edits under "SizeAndTime" if its size is
 %                     unchanged. Use "Checksum" to replace it too.
+%       Include     : Wildcard patterns of the paths to sync, such as
+%                     ["*.nwb", "sub-01/*"], with the rules of Exclude.
+%                     When given, only files that match a pattern are
+%                     downloaded or deleted; the others are left alone as
+%                     excluded files are. Exclude applies after Include.
+%                     See ebrains.bucket.sync.internal.includeFiles.
 %       Exclude     : Wildcard patterns of paths to leave out, such as
 %                     [".git", "*.tmp", "raw/scratch"]. Excluded files are
 %                     neither downloaded nor deleted. See

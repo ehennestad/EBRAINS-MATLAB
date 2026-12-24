@@ -45,6 +45,12 @@ function actions = toBucket(localFolder, bucketName, options)
 %                                     transferred on every sync; objects
 %                                     above 5 GB are always segmented and
 %                                     are judged by time instead.
+%       Include     : Wildcard patterns of the paths to sync, such as
+%                     ["*.nwb", "sub-01/*"], with the rules of Exclude.
+%                     When given, only files that match a pattern are
+%                     uploaded or deleted; the others are left alone as
+%                     excluded files are. Exclude applies after Include.
+%                     See ebrains.bucket.sync.internal.includeFiles.
 %       Exclude     : Wildcard patterns of paths to leave out, such as
 %                     [".git", "*.tmp", "raw/scratch"]. Excluded files are
 %                     neither uploaded nor deleted. See
