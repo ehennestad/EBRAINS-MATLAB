@@ -27,6 +27,11 @@ classdef TeamsClientTest < matlab.unittest.TestCase
 
     methods (Test)
         function testListTeamsOfGivenUser(testCase)
+            % Fields of a team in the answer of idm.ebrains.eu and
+            % idm-int.ebrains.eu on 2026-12-08 to GET teams?username=<the
+            % caller>, with made-up values. The listTeams tests below use
+            % the same fields, and preferred_username is a field of the
+            % GET users/userinfo answer of both hosts on that day.
             teams = struct('id', {'1'; '2'}, 'name', {'my-collab'; 'other-collab'}, ...
                 'description', '', 'title', {'My collab'; 'Other collab'});
             testCase.Client.addResponse('OK', teams);
@@ -55,7 +60,8 @@ classdef TeamsClientTest < matlab.unittest.TestCase
         function testListTeamsInIntEnvironment(testCase)
             ebrains.useEnvironment("int")
             testCase.Client.addResponse('OK', struct('preferred_username', 'ada'));
-            testCase.Client.addResponse('OK', struct('id', '1', 'name', 'my-collab'));
+            testCase.Client.addResponse('OK', ...
+                struct('id', '1', 'name', 'my-collab', 'description', '', 'title', 'My collab'));
 
             testCase.Client.listTeams();
 
@@ -82,12 +88,13 @@ classdef TeamsClientTest < matlab.unittest.TestCase
 
         function testListTeamsStopsWhenUserInfoFails(testCase)
             % Answer of idm.ebrains.eu on 2026-12-08 to a token that is not
-            % valid, without its timestamp
+            % valid, without its timestamp. The error names listTeams, the
+            % method the caller sees, not the request that failed.
             body = struct('statusCode', 401, 'message', 'Unauthorized');
             testCase.Client.addResponse('Unauthorized', body);
 
             testCase.verifyError(@() testCase.Client.listTeams(), ...
-                'EBRAINS:Idm:getLoggedInUsername:Unauthorized');
+                'EBRAINS:Idm:listTeams:Unauthorized');
             testCase.verifyEqual(testCase.Client.getRequestCount(), 1);
         end
 
