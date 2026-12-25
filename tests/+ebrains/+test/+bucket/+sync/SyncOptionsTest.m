@@ -8,6 +8,7 @@ classdef SyncOptionsTest < matlab.unittest.TestCase
             testCase.verifyEqual(options.Prefix, "");
             testCase.verifyFalse(options.Delete);
             testCase.verifyEqual(options.Comparison, "SizeAndTime");
+            testCase.verifyEmpty(options.Include);
             testCase.verifyEmpty(options.Exclude);
             testCase.verifyEmpty(options.ExcludeFrom);
             testCase.verifyFalse(options.DryRun);

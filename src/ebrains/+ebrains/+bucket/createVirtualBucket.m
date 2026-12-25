@@ -15,6 +15,14 @@ function createVirtualBucket(bucketName, virtualBucketRootPath, options)
 %           ebrains.bucket.sync.fromBucket: the object "results/a.txt" of
 %           Prefix "results/" becomes the file "a.txt".
 %
+%       ebrains.bucket.createVirtualBucket(..., Include=PATTERNS) creates
+%           placeholders only for the objects whose path below the prefix
+%           matches a wildcard pattern, such as "*.nwb" or "sub-01/*" (see
+%           ebrains.bucket.sync.internal.includeFiles). The folder then
+%           holds a part of the bucket: give ebrains.bucket.sync.toBucket
+%           the same patterns when it runs with Delete=true, or it deletes
+%           the objects that have no file in the folder.
+%
 %   The folder .ebrains at the root records the bucket, the prefix and the
 %   objects of the listing (see ebrains.bucket.internal.metadata.folderName),
 %   which ebrains.bucket.app.VirtualBucketBrowser and the sync functions
@@ -37,6 +45,21 @@ function createVirtualBucket(bucketName, virtualBucketRootPath, options)
 %       Prefix  : Folder of the bucket to create, such as "results/". A
 %                 missing trailing "/" is added. Default is "", the whole
 %                 bucket.
+%       Include : Wildcard patterns of the paths to create placeholders
+%                 for. Default is empty, every object. The patterns are
+%                 matched without regard to case where the file system of
+%                 the folder ignores the case of names, as
+%                 ebrains.bucket.sync.fromBucket matches them. With
+%                 patterns, the folder objects of the bucket are not
+%                 created, only the folders of the placeholders.
+%                 The patterns are not recorded. A later run creates the
+%                 placeholders of its own patterns and keeps the ones
+%                 that exist, and a run without patterns, or "Update from
+%                 bucket" of ebrains.bucket.app.VirtualBucketBrowser,
+%                 creates the placeholders of all other objects. The
+%                 manifest records every object of the listing, as for an
+%                 object that gets no placeholder, so it does not tell
+%                 which objects were left out.
 %       Verbose : Print progress while the pages of the listing arrive.
 %       Client  : ebrains.bucket.api.BucketsClient that sends the requests.
 %                 Meant for tests and custom clients; a default client is
@@ -46,6 +69,7 @@ function createVirtualBucket(bucketName, virtualBucketRootPath, options)
         bucketName (1,1) string
         virtualBucketRootPath (1,1) string
         options.Prefix (1,1) string = ""
+        options.Include string = string.empty
         options.Verbose = false
         options.Client (1,1) ebrains.bucket.api.BucketsClient = ebrains.bucket.api.BucketsClient()
     end
@@ -63,13 +87,14 @@ function createVirtualBucket(bucketName, virtualBucketRootPath, options)
 
     if ~isfolder(virtualBucketRootPath); mkdir(virtualBucketRootPath); end
 
+    localFiles = ebrains.bucket.sync.internal.listLocalFiles(virtualBucketRootPath);
+    ignoreCase = ebrains.bucket.sync.internal.isCaseInsensitive(virtualBucketRootPath, localFiles.Path);
+
     % A placeholder whose object is gone since the last listing stands for
     % nothing and holds no data, so it is deleted. The file is read again
     % right before, and kept if it holds data by then.
     [oldManifestFiles, hasManifest] = ebrains.bucket.internal.metadata.readManifest(virtualBucketRootPath);
     if hasManifest
-        localFiles = ebrains.bucket.sync.internal.listLocalFiles(virtualBucketRootPath);
-        ignoreCase = ebrains.bucket.sync.internal.isCaseInsensitive(virtualBucketRootPath, localFiles.Path);
         removedFiles = ebrains.bucket.sync.internal.placeholdersOfRemovedObjects( ...
             localFiles, listedFiles, oldManifestFiles, IgnoreCase=ignoreCase);
         keptPaths = strings(0, 1);
@@ -91,18 +116,27 @@ function createVirtualBucket(bucketName, virtualBucketRootPath, options)
     % bucket says so (see ebrains.bucket.internal.isFolderObject). Whether
     % the name has an extension says nothing: "README" and "Snakefile" are
     % files. The folders of the files are created with them; the folder
-    % objects matter for folders that hold no file.
-    for folderPath = reshape(folderPathsOf(S, prefix), 1, [])
-        localFolder = fullfile(virtualBucketRootPath, folderPath);
-        if ~isfolder(localFolder); mkdir(localFolder); end
+    % objects matter for folders that hold no file. Include patterns
+    % select files, so with them only the folders of those files are
+    % created.
+    hasIncludePatterns = any(strlength(options.Include) > 0);
+    if ~hasIncludePatterns
+        for folderPath = reshape(folderPathsOf(S, prefix), 1, [])
+            localFolder = fullfile(virtualBucketRootPath, folderPath);
+            if ~isfolder(localFolder); mkdir(localFolder); end
+        end
     end
 
     % listedFiles holds the files below the prefix whose names are plain
     % relative paths below it (see ebrains.bucket.sync.internal.listRemoteFiles,
     % which warns about the others), the same files the manifest records.
-    nFiles = height(listedFiles);
+    % The patterns are matched the way ebrains.bucket.sync.fromBucket
+    % matches them, so that both select the same objects for a folder.
+    includedFiles = ebrains.bucket.sync.internal.includeFiles(listedFiles, options.Include, ...
+        IgnoreCase=ignoreCase);
+    nFiles = height(includedFiles);
     pathsWithoutPlaceholder = ebrains.bucket.internal.createPlaceholderFiles( ...
-        virtualBucketRootPath, listedFiles.Path);
+        virtualBucketRootPath, includedFiles.Path);
     if options.Verbose
         fprintf("Created %d/%d virtual files\n", nFiles - numel(pathsWithoutPlaceholder), nFiles)
     end

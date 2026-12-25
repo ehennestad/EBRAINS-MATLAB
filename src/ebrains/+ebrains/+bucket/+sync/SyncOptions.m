@@ -30,6 +30,12 @@ classdef SyncOptions
 %                                     transferred on every sync; objects
 %                                     above 5 GB are always segmented and
 %                                     are judged by time instead.
+%       Include     : Wildcard patterns of the paths to sync, such as
+%                     ["*.nwb", "sub-01/*"], with the rules of Exclude.
+%                     When given, only files that match a pattern are
+%                     transferred or deleted; the others are left alone as
+%                     excluded files are. Exclude applies after Include.
+%                     See ebrains.bucket.sync.internal.includeFiles.
 %       Exclude     : Wildcard patterns of paths to leave out, such as
 %                     [".git", "*.tmp", "raw/scratch"]. Excluded files are
 %                     neither transferred nor deleted. See
@@ -61,6 +67,7 @@ classdef SyncOptions
         Delete (1,1) logical = false
         Comparison (1,1) string ...
             {mustBeMember(Comparison, ["SizeAndTime", "Size", "Checksum"])} = "SizeAndTime"
+        Include string = string.empty
         Exclude string = string.empty
         ExcludeFrom string {mustBeFile} = string.empty
         DryRun (1,1) logical = false

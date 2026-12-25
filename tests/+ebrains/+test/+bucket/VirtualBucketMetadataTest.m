@@ -286,6 +286,68 @@ classdef VirtualBucketMetadataTest < matlab.unittest.TestCase
             testCase.verifyEqual(manifest.Bytes, [3; 4]);
         end
 
+        function testCreateVirtualBucketWithIncludeCreatesMatchingPlaceholders(testCase)
+            addListing(testCase.Client, ["set/a.nwb", "set/sub/b.dat", "set/sub/c.nwb"], [3, 4, 5]);
+
+            ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, Prefix="set", ...
+                Include="*.nwb", Client=testCase.Client);
+
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "a.nwb")));
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "sub", "c.nwb")));
+            testCase.verifyFalse(isfile(fullfile(testCase.Folder, "sub", "b.dat")));
+            manifest = ebrains.bucket.internal.metadata.readManifest(testCase.Folder);
+            testCase.verifyEqual(manifest.Path, ["a.nwb"; "sub/b.dat"; "sub/c.nwb"], ...
+                'The manifest records every object of the listing.');
+        end
+
+        function testCreateVirtualBucketAgainWithOtherIncludeAddsPlaceholders(testCase)
+            % The patterns are matched against the path below the prefix,
+            % and a run keeps the placeholders of the runs before it.
+            names = ["set/a.nwb", "set/sub/b.dat", "set/sub/c.nwb", "set/other/d.dat"];
+            addListing(testCase.Client, names, [3, 4, 5, 6]);
+            ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, Prefix="set", ...
+                Include="*.nwb", Client=testCase.Client);
+            addListing(testCase.Client, names, [3, 4, 5, 6]);
+
+            ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, Prefix="set", ...
+                Include="sub/*", Client=testCase.Client);
+
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "a.nwb")));
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "sub", "b.dat")));
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "sub", "c.nwb")));
+            testCase.verifyFalse(isfile(fullfile(testCase.Folder, "other", "d.dat")));
+        end
+
+        function testCreateVirtualBucketWithEmptyIncludeCreatesEveryPlaceholder(testCase)
+            addListing(testCase.Client, ["a.nwb", "sub/b.dat"], [3, 4]);
+
+            ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, Include="", Client=testCase.Client);
+
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "a.nwb")));
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "sub", "b.dat")));
+        end
+
+        function testCreateVirtualBucketWithIncludeLeavesOutFolderObjects(testCase)
+            addListing(testCase.Client, ["sub-01/a.nwb", "sub-02/"], [3, 0]);
+
+            ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, ...
+                Include="sub-01/*", Client=testCase.Client);
+
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "sub-01", "a.nwb")));
+            testCase.verifyFalse(isfolder(fullfile(testCase.Folder, "sub-02")));
+        end
+
+        function testCreateVirtualBucketIncludeIgnoresCaseWhereFolderDoes(testCase)
+            % ebrains.bucket.sync.fromBucket downloads A.NWB with the same
+            % pattern into such a folder, so the object gets a placeholder
+            assumeCaseInsensitive(testCase);
+            addListing(testCase.Client, ["A.NWB", "b.dat"], [3, 4]);
+
+            ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, Include="*.nwb", Client=testCase.Client);
+
+            testCase.verifyEqual(listFileNames(testCase.Folder), "A.NWB");
+        end
+
         function testCreateVirtualBucketRecordsTheFolderInTheList(testCase)
             addListing(testCase.Client, "set/a.txt", 3);
             before = datetime("now", TimeZone="UTC");
@@ -778,6 +840,28 @@ classdef VirtualBucketMetadataTest < matlab.unittest.TestCase
             testCase.verifyEqual(manifest.Path, "a.txt");
         end
 
+        function testPullKeepsEntryOfPlaceholderOutsideInclude(testCase)
+            % A placeholder that no include pattern matches is left alone
+            % as an excluded one is, and keeps its entry, so that the next
+            % push without the pattern still knows it for a placeholder
+            ebrains.bucket.internal.metadata.writeBucketInfo(testCase.Folder, "my-bucket", "");
+            ebrains.bucket.internal.metadata.writeManifest(testCase.Folder, ...
+                makeFiles(["a.txt", "gone.txt"], [3, 3]));
+            writeFile(fullfile(testCase.Folder, "a.txt"), "abc");
+            writeFile(fullfile(testCase.Folder, "gone.txt"), "");
+            % Uploaded before a.txt was written, so a.txt is not downloaded
+            addListing(testCase.Client, "a.txt", 3, "2000-01-01T00:00:00");
+
+            actions = ebrains.bucket.sync.fromBucket("my-bucket", testCase.Folder, Include="a.txt", ...
+                Downloader=@writeAbc, Client=testCase.Client, Verbose=false);
+
+            testCase.verifyEqual(actions.Path, "a.txt");
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "gone.txt")));
+            manifest = ebrains.bucket.internal.metadata.readManifest(testCase.Folder);
+            testCase.verifyEqual(manifest.Path, ["a.txt"; "gone.txt"], ...
+                'The entry of the placeholder outside the patterns survives the pull.');
+        end
+
         function testCreateVirtualBucketAgainDeletesPlaceholderOfRemovedObject(testCase)
             addListing(testCase.Client, ["a.txt", "gone.txt"], [3, 3]);
             ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, Client=testCase.Client);
@@ -911,6 +995,21 @@ function [wasSuccess, response] = editThenAccept(sourceFile, varargin)
 % editThenAccept - Uploader that edits the source file during the transfer, then accepts it
     writeFile(sourceFile, "xyz");
     [wasSuccess, response] = acceptUpload(sourceFile, varargin{:});
+end
+
+function assumeCaseInsensitive(testCase)
+% assumeCaseInsensitive - Filter the test unless the test folder ignores the case of names
+    probeFile = fullfile(testCase.Folder, "case-probe");
+    writeFile(probeFile, "");
+    isInsensitive = isfile(fullfile(testCase.Folder, "CASE-PROBE"));
+    delete(probeFile)
+    testCase.assumeTrue(isInsensitive, 'The file system of the test folder tells names apart by case.');
+end
+
+function fileNames = listFileNames(folder)
+% listFileNames - Names of the files directly in a folder, as the file system spells them
+    listing = dir(folder);
+    fileNames = reshape(string({listing(~[listing.isdir]).name}), [], 1);
 end
 
 function makeLink(testCase, target, linkPath)

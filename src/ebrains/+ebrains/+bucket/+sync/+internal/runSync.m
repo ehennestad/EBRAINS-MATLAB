@@ -8,7 +8,8 @@ function actions = runSync(direction, localFolder, bucketName, syncOptions, clie
 %   describes the table it returns. syncOptions is an
 %   ebrains.bucket.sync.SyncOptions and client the BucketsClient that sends the
 %   requests. The sync works in four steps:
-%       1. List the files on both sides, without the excluded ones.
+%       1. List the files on both sides, without the excluded ones, and
+%          only the included ones when Include is given.
 %       2. Plan what to copy and delete (ebrains.bucket.sync.internal.planSync).
 %       3. Copy the new and changed files.
 %       4. Delete the extraneous files, if asked to and no copy failed.
@@ -26,9 +27,10 @@ function actions = runSync(direction, localFolder, bucketName, syncOptions, clie
 %   the folder was listed, and is kept with a warning, as "skipped".
 %   A placeholder of a removed object that a sync from the bucket did not
 %   delete, since the deletions were held back, the deletion failed, the
-%   file holds data or an exclude pattern left the file out of the sync,
-%   keeps its manifest entry as long as the file is still empty, so that
-%   the next sync to the bucket still knows it for a placeholder.
+%   file holds data or the include or exclude patterns left the file out
+%   of the sync, keeps its manifest entry as long as the file is still
+%   empty, so that the next sync to the bucket still knows it for a
+%   placeholder.
 %   A copy that fails does not stop the sync: the other files are copied,
 %   the failure is recorded in the table, and a warning names the files
 %   that failed once the sync is done.
@@ -92,11 +94,20 @@ function actions = runSync(direction, localFolder, bucketName, syncOptions, clie
         IgnoreCase=ignoreCase);
     remoteFiles = ebrains.bucket.sync.internal.excludeFiles(remoteFiles, excludePatterns, ...
         IgnoreCase=ignoreCase);
+    % Files that no include pattern matches are left alone, as excluded
+    % files are; the manifest of a virtual bucket is updated from the
+    % listings before either filter.
+    localFiles = ebrains.bucket.sync.internal.includeFiles(localFiles, syncOptions.Include, ...
+        IgnoreCase=ignoreCase);
+    remoteFiles = ebrains.bucket.sync.internal.includeFiles(remoteFiles, syncOptions.Include, ...
+        IgnoreCase=ignoreCase);
 
     % The files of a local folder that could not be read are missing from
     % the listing, so the plan would take them for deleted or extraneous.
     % Nothing is deleted then, the way rsync holds back deletions after an
-    % error while listing. A folder that is excluded does not count.
+    % error while listing. A folder that is excluded does not count. One
+    % that no include pattern names does, since a pattern such as "*.nwb"
+    % matches files inside any folder.
     unreadableFolders = excludePaths(unreadableFolders, excludePatterns, ignoreCase);
     deletionHoldBack = "";
     if ~isempty(unreadableFolders)
@@ -400,18 +411,19 @@ function updateManifest(localFolder, bucketName, prefix, listedFiles, listedTime
 %
 %   A sync to the bucket changed it after the listing, so the files it
 %   uploaded, with the MD5 checksum read before each upload, and the
-%   objects it deleted are applied to the listing, and the placeholders
-%   of removed objects keep their entries. The placeholders are those of
-%   the local listing before the exclude patterns, listedLocalFiles: an
-%   excluded placeholder is still a placeholder, and without its entry
-%   the next sync without the pattern would upload the empty file as a
-%   new object. localFiles is the listing after the patterns, which the
-%   uploaded files are taken from. A sync from the bucket keeps
-%   the entry of each placeholder of a removed object that it did not
-%   delete while the file is still empty, since only the entry tells the
-%   file from one emptied on purpose; those placeholders are found in
-%   listedLocalFiles as well, since an excluded one is not deleted
-%   either. A failed transfer leaves the entry as the listing gave it.
+%   objects it deleted are applied to the listing, and the placeholders of
+%   removed objects keep their entries. The placeholders are those of the
+%   local listing before the include and exclude patterns,
+%   listedLocalFiles: a placeholder the patterns leave out is still a
+%   placeholder, and without its entry the next sync without the pattern
+%   would upload the empty file as a new object. localFiles is the listing
+%   after the patterns, which the uploaded files are taken from. A sync
+%   from the bucket keeps the entry of each placeholder of a removed object
+%   that it did not delete while the file is still empty, since only the
+%   entry tells the file from one emptied on purpose; those placeholders
+%   are found in listedLocalFiles as well, since one the patterns leave out
+%   is not deleted either. A failed transfer leaves the entry as the
+%   listing gave it.
     if isToBucket
         isDone = actions.Status == "done";
         uploadedPaths = actions.Path(isDone & actions.Action == "upload");

@@ -123,6 +123,40 @@ classdef SyncTest < matlab.unittest.TestCase
             testCase.verifyEqual(kept.Path, ["sub/b.tmpx"; "other/raw/scratch/y.dat"; "keep.txt"]);
         end
 
+        function testIncludeKeepsMatchesAtAnyDepthAndAnchoredPaths(testCase)
+            files = makeFiles(["a.nwb", "sub-01/b.nwb", "sub-01/ses-1/c.dat", "sub-02/d.dat", ...
+                "x_ephys/e.dat", "f_ephys.dat", "other/sub-01/g.dat"], ones(1, 7));
+
+            kept = ebrains.bucket.sync.internal.includeFiles(files, ["*.nwb", "sub-01/*", "*_ephys*"]);
+
+            testCase.verifyEqual(kept.Path, ["a.nwb"; "sub-01/b.nwb"; "sub-01/ses-1/c.dat"; ...
+                "x_ephys/e.dat"; "f_ephys.dat"]);
+        end
+
+        function testIncludeWithoutPatternsKeepsEveryFile(testCase)
+            files = makeFiles(["a.txt", "sub/b.txt"], [1, 1]);
+
+            kept = ebrains.bucket.sync.internal.includeFiles(files, string.empty);
+
+            testCase.verifyEqual(kept, files);
+        end
+
+        function testIncludeOfEmptyTextKeepsEveryFile(testCase)
+            files = makeFiles(["a.nwb", "sub/b.dat"], [1, 1]);
+
+            testCase.verifyEqual(ebrains.bucket.sync.internal.includeFiles(files, ""), files);
+            kept = ebrains.bucket.sync.internal.includeFiles(files, ["", "*.nwb"]);
+            testCase.verifyEqual(kept.Path, "a.nwb");
+        end
+
+        function testIncludeIgnoresCaseWhenAsked(testCase)
+            files = makeFiles(["a.NWB", "b.dat"], [1, 1]);
+
+            kept = ebrains.bucket.sync.internal.includeFiles(files, "*.nwb", IgnoreCase=true);
+
+            testCase.verifyEqual(kept.Path, "a.NWB");
+        end
+
         function testExcludeIgnoresTrailingSlashLikeGitignore(testCase)
             files = makeFiles([".git/config", "src/.git/HEAD", "build/a.o", "raw/scratch/x.dat", ...
                 "other/raw/scratch/y.dat", "keep.txt"], ones(1, 6));
@@ -594,6 +628,25 @@ classdef SyncTest < matlab.unittest.TestCase
             testCase.Client.verifyRequestURL(3, '/buckets/my-bucket/data/extra.txt');
         end
 
+        function testSyncToBucketWithIncludeLeavesOtherFilesAndObjectsAlone(testCase)
+            writeFile(fullfile(testCase.Folder, "a.nwb"), "abc");
+            writeFile(fullfile(testCase.Folder, "notes.txt"), "abc");
+            addListing(testCase.Client, makeObjects( ...
+                ["a.nwb", "old.nwb", "keep.dat"], [3, 1, 1], ["2100-01-01T00:00:00", "", ""]));
+            testCase.Client.addResponse('OK', struct());
+
+            actions = ebrains.bucket.sync.toBucket(testCase.Folder, "my-bucket", ...
+                Include="*.nwb", Delete=true, Client=testCase.Client, Verbose=false);
+
+            testCase.verifyEqual(actions.Path, ["a.nwb"; "old.nwb"]);
+            testCase.verifyEqual(actions.Action, ["none"; "delete"]);
+            testCase.verifyEqual(actions.Status, [""; "done"]);
+            testCase.Client.verifyRequestMethod(3, 'DELETE');
+            testCase.Client.verifyRequestURL(3, '/buckets/my-bucket/old.nwb');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 3, ...
+                'notes.txt must not be uploaded and keep.dat must not be deleted.');
+        end
+
         function testSyncToBucketKeepsExtraneousObjectsByDefault(testCase)
             writeFile(fullfile(testCase.Folder, "keep.txt"), "abc");
             addListing(testCase.Client, makeObjects( ...
@@ -849,6 +902,49 @@ classdef SyncTest < matlab.unittest.TestCase
             testCase.verifyEqual(fileread(fullfile(target, "sub", "b.txt")), 'abc');
             testCase.Client.verifyRequestURL(3, '/buckets/my-bucket/set/a.txt');
             testCase.Client.verifyRequestURL(4, '/buckets/my-bucket/set/sub/b.txt');
+        end
+
+        function testSyncFromBucketDownloadsAndDeletesOnlyIncludedFiles(testCase)
+            writeFile(fullfile(testCase.Folder, "notes.txt"), "abc");
+            writeFile(fullfile(testCase.Folder, "old.nwb"), "abc");
+            addListing(testCase.Client, makeObjects(["a.nwb", "sub/b.nwb", "c.dat"], [3, 3, 3]));
+            addDownloadUrls(testCase.Client, 2);
+
+            actions = ebrains.bucket.sync.fromBucket("my-bucket", testCase.Folder, ...
+                Include="*.nwb", Delete=true, Downloader=@writeAbc, ...
+                Client=testCase.Client, Verbose=false);
+
+            testCase.verifyEqual(actions.Path, ["a.nwb"; "old.nwb"; "sub/b.nwb"]);
+            testCase.verifyEqual(actions.Action, ["download"; "delete"; "download"]);
+            testCase.verifyEqual(actions.Status, repmat("done", 3, 1));
+            testCase.verifyFalse(isfile(fullfile(testCase.Folder, "c.dat")));
+            testCase.verifyFalse(isfile(fullfile(testCase.Folder, "old.nwb")), ...
+                'An included file that the bucket lacks is deleted.');
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "notes.txt")), ...
+                'A file that no include pattern matches must not be deleted.');
+        end
+
+        function testSyncFromBucketRefusesDeletionsWhenIncludeMatchesNoObject(testCase)
+            writeFile(fullfile(testCase.Folder, "sub-01", "a.dat"), "abc");
+            addListing(testCase.Client, makeObjects("c.dat", 3));
+
+            exception = captureError(@() ebrains.bucket.sync.fromBucket("my-bucket", testCase.Folder, ...
+                Include="sub-01/*", Delete=true, Client=testCase.Client, Verbose=false));
+
+            testCase.verifyEqual(string(exception.identifier), "EBRAINS:Bucket:Sync:EmptySource");
+            testCase.verifySubstring(exception.message, "Include");
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "sub-01", "a.dat")));
+        end
+
+        function testSyncFromBucketAppliesExcludeAfterInclude(testCase)
+            addListing(testCase.Client, makeObjects(["sub-01/a.nwb", "sub-01/b.tmp", "c.nwb"], [3, 3, 3]));
+
+            actions = ebrains.bucket.sync.fromBucket("my-bucket", testCase.Folder, ...
+                Include="sub-01/*", Exclude="*.tmp", DryRun=true, ...
+                Downloader=@writeAbc, Client=testCase.Client, Verbose=false);
+
+            testCase.verifyEqual(actions.Path, "sub-01/a.nwb");
+            testCase.verifyEmpty(listFileNames(testCase.Folder));
         end
 
         function testSyncFromBucketSkipsFilesDownloadedAfterUpload(testCase)
