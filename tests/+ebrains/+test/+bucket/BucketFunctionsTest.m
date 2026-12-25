@@ -238,13 +238,26 @@ classdef BucketFunctionsTest < matlab.unittest.TestCase
                 testCase.Client.addResponse('OK', makePage(string.empty));
 
                 objects = ebrains.bucket.listBucketObjects("my-bucket", Complete=true, ...
-                    PageSize=1001, Client=testCase.Client);
+                    PageSize=999, Client=testCase.Client);
 
                 testCase.verifyEqual({objects.name}, {'a.txt', 'b.txt'}, name);
                 [limits, markers] = listingQueries(testCase.Client);
-                testCase.verifyEqual(limits, [1001, 1001, 501, 251, 251], name);
+                testCase.verifyEqual(limits, [999, 999, 500, 250, 250], name);
                 testCase.verifyEqual(markers, ["", "a.txt", "a.txt", "a.txt", "b.txt"], name);
             end
+        end
+
+        function testListBucketObjectsReducesALargePageFromWhatTheProxyServes(testCase)
+            % data-proxy.ebrains.eu returned 1000 objects for a limit of
+            % 10000 and for one of 1500 (2026-12-25), so half of a limit
+            % above 1000 would ask for the page that timed out.
+            testCase.Client.addResponse('GatewayTimeout', '');
+            testCase.Client.addResponse('OK', makePage("a.txt"));
+            testCase.Client.addResponse('OK', makePage(string.empty));
+
+            ebrains.bucket.listBucketObjects("my-bucket", Complete=true, Client=testCase.Client);
+
+            testCase.verifyEqual(listingQueries(testCase.Client), [10000, 500, 500]);
         end
 
         function testListBucketObjectsReducesPagesDownToAMinimum(testCase)
@@ -287,8 +300,81 @@ classdef BucketFunctionsTest < matlab.unittest.TestCase
             testCase.verifyEqual({exception.ObjectList.name}, {'a.txt', 'b.txt', '100% c.txt'});
             testCase.verifySubstring(exception.message, 'token expired');
             testCase.verifySubstring(exception.message, 'StartAfter="100% c.txt"');
+            testCase.verifySubstring(exception.RequestError.message, 'token expired');
+            testCase.verifyFalse(contains(exception.RequestError.message, "StartAfter"));
             % Only a timeout makes the pages smaller
             testCase.verifyEqual(listingQueries(testCase.Client), [1000, 1000, 1000]);
+        end
+
+        function testListBucketObjectsTimeoutAfterAPageHoldsTheObjectsListed(testCase)
+            % The page after the first is reduced to the minimum and
+            % repeated once there, and still times out
+            testCase.Client.RetryDelay = 0;
+            testCase.Client.addResponse('OK', makePage("a.txt"));
+            for i = 1:3
+                testCase.Client.addResponse('GatewayTimeout', '');
+            end
+
+            exception = captureError(@() ebrains.bucket.listBucketObjects("my-bucket", ...
+                Complete=true, PageSize=150, Client=testCase.Client));
+
+            testCase.assertClass(exception, "ebrains.bucket.IncompleteListingException");
+            testCase.verifyEqual(exception.identifier, 'EBRAINS:Bucket:listObjects:GatewayTimeout');
+            testCase.verifyEqual({exception.ObjectList.name}, {'a.txt'});
+            testCase.verifyClass(exception.RequestError, "MException");
+            testCase.verifyEqual(exception.RequestError.identifier, 'EBRAINS:Bucket:listObjects:GatewayTimeout');
+            [limits, markers] = listingQueries(testCase.Client);
+            testCase.verifyEqual(limits, [150, 150, 100, 100]);
+            testCase.verifyEqual(markers, ["", "a.txt", "a.txt", "a.txt"]);
+        end
+
+        function testListBucketObjectsReportsProgressAfterATimeout(testCase)
+            % The count is unchanged after a timeout. The call is what
+            % lets a caller cancel a listing whose requests time out.
+            testCase.Client.addResponse('OK', makePage("a.txt"));
+            testCase.Client.addResponse('GatewayTimeout', '');
+            testCase.Client.addResponse('OK', makePage(string.empty));
+            [recordProgress, getReports] = progressRecorder();
+
+            ebrains.bucket.listBucketObjects("my-bucket", Complete=true, PageSize=1000, ...
+                ProgressFcn=recordProgress, Client=testCase.Client);
+
+            reports = getReports();
+            testCase.verifyEqual(reports(:, 1), [1; 1; 1]);
+        end
+
+        function testListBucketObjectsProgressErrorAfterATimeoutIsKept(testCase)
+            % The error is that of ProgressFcn, not an incomplete listing
+            testCase.Client.addResponse('OK', makePage("a.txt"));
+            testCase.Client.addResponse('GatewayTimeout', '');
+            numCalls = 0;
+            function cancelAtSecondCall(~, ~)
+                numCalls = numCalls + 1;
+                if numCalls == 2
+                    error('EBRAINS:Bucket:ListingCancelled', 'The listing of the bucket was cancelled.')
+                end
+            end
+
+            exception = captureError(@() ebrains.bucket.listBucketObjects("my-bucket", Complete=true, ...
+                PageSize=1000, ProgressFcn=@cancelAtSecondCall, Client=testCase.Client));
+
+            testCase.verifyClass(exception, "MException");
+            testCase.verifyEqual(exception.identifier, 'EBRAINS:Bucket:ListingCancelled');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 2);
+        end
+
+        function testListBucketObjectsStartAfterKeepsThePrefix(testCase)
+            testCase.Client.addResponse('OK', makeStat(4, 4096));
+            testCase.Client.addResponse('OK', makePage("set/c.txt"));
+            testCase.Client.addResponse('OK', makePage(string.empty));
+
+            ebrains.bucket.listBucketObjects("my-bucket", Prefix="set/", ...
+                StartAfter="set/b.txt", Client=testCase.Client);
+
+            query = testCase.Client.getRequest(2).URL.Query;
+            names = string({query.Name});
+            testCase.verifyEqual(string(query(names == "prefix").Value), "set/");
+            testCase.verifyEqual(string(query(names == "marker").Value), "set/b.txt");
         end
 
         %% renameObject and copyObject

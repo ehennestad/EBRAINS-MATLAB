@@ -16,10 +16,12 @@ function completeObjectList = listBucketObjects(bucketName, options)
 %           object NAME, which continues a listing that failed.
 %
 %   A page that times out is asked for again with half as many objects, down
-%   to 100, and the pages after it keep the smaller size. When a page fails
-%   for good after others have been received, the error is an
-%   ebrains.bucket.IncompleteListingException, whose ObjectList property
-%   holds the objects listed so far. Its help shows how to continue.
+%   to 100, and the pages after it keep the smaller size. The Data Proxy
+%   returns at most 1000 objects on a page, so a larger PageSize is reduced
+%   to 500 first. When a page fails for good after others have been
+%   received, the error is an ebrains.bucket.IncompleteListingException,
+%   whose ObjectList property holds the objects listed so far. Its help
+%   shows how to continue.
 %
 %   Input Arguments
 %       bucketName : Name of the bucket to get object information from
@@ -42,7 +44,8 @@ function completeObjectList = listBucketObjects(bucketName, options)
 %                     10000. The time of a listing grows with the objects
 %                     it returns, not with the requests, so smaller pages
 %                     report progress more often at little cost.
-%       ProgressFcn : Function called after each page as
+%       ProgressFcn : Function called after each page, and after each
+%                     request that timed out, as
 %                     ProgressFcn(nListed, nObjects), where nListed is the
 %                     number of objects listed so far and nObjects the
 %                     number the bucket reports, which is approximate and
@@ -73,15 +76,21 @@ function completeObjectList = listBucketObjects(bucketName, options)
 
     % The stat endpoint reports the object count in one request, which is
     % what tells the paging loop below when the listing is complete. With a
-    % prefix or a start object the count is an upper bound, because it
-    % covers the whole bucket, and the listing ends on the first empty page
-    % instead.
+    % prefix or a start object the listing holds a part of the objects the
+    % count covers, and ends on the first empty page instead.
     if options.Complete
         nTotalObjects = Inf;
     else
         bucketStat = client.getBucketStat(bucketName);
         nTotalObjects = bucketStat.objects_count;
     end
+
+    % Smallest page to reduce to after a timeout. A PageSize below it is
+    % used as given.
+    minPageSize = 100;
+    % Most objects the Data Proxy returns on a page, whatever limit the
+    % request has. Half of a larger limit would ask for the same page.
+    maxServedPageSize = 1000;
 
     pageSize = options.PageSize;
     marker = options.StartAfter;
@@ -105,9 +114,11 @@ function completeObjectList = listBucketObjects(bucketName, options)
         if marker ~= ""
             queryParameters.marker = marker;
         end
+        queryArguments = namedargs2cell(queryParameters);
 
+        canReducePage = pageSize > minPageSize;
         try
-            [objectList, pageSize] = listPage(client, bucketName, queryParameters, pageSize, options.Verbose);
+            [objectList, isTimedOut] = listPage(client, bucketName, queryArguments, pageSize, canReducePage);
         catch requestError
             if isempty(completeObjectList)
                 rethrow(requestError)
@@ -115,30 +126,44 @@ function completeObjectList = listBucketObjects(bucketName, options)
             throw(ebrains.bucket.IncompleteListingException(requestError, completeObjectList))
         end
 
-        if isempty(completeObjectList)
-            completeObjectList = objectList;
+        if isTimedOut
+            % The time of a request grows with the objects on the page, so
+            % the page is asked for again from the same marker with fewer.
+            pageSize = max(minPageSize, ceil(min(pageSize, maxServedPageSize)/2));
+            if options.Verbose
+                fprintf('Timed out. Asking for %d objects instead.\n', pageSize)
+            end
         else
-            completeObjectList = cat(1, completeObjectList, objectList);
+            if isempty(completeObjectList)
+                completeObjectList = objectList;
+            else
+                completeObjectList = cat(1, completeObjectList, objectList);
+            end
+
+            if options.Verbose && isfinite(nTotalObjects)
+                fprintf('Retrieved %d/%d objects.\n', numel(completeObjectList), nTotalObjects)
+            elseif options.Verbose
+                fprintf('Retrieved %d objects.\n', numel(completeObjectList))
+            end
+
+            % The data proxy returns fewer objects per page than requested,
+            % so a short page does not mean the last one. The listing is
+            % complete when it holds as many objects as the bucket reports,
+            % or when a page comes back empty.
+            if isempty(objectList)
+                finished = true;
+            else
+                marker = objectList(end).name;
+                finished = numel(completeObjectList) >= nTotalObjects;
+            end
         end
 
-        if options.Verbose && isfinite(nTotalObjects)
-            fprintf('Retrieved %d/%d objects.\n', numel(completeObjectList), nTotalObjects)
-        elseif options.Verbose
-            fprintf('Retrieved %d objects.\n', numel(completeObjectList))
-        end
+        % Called outside the try block, so that an error of ProgressFcn
+        % stops the listing as it is. After a timeout the count is
+        % unchanged; the call lets a caller cancel a listing whose
+        % requests keep timing out.
         if ~isempty(options.ProgressFcn)
             options.ProgressFcn(numel(completeObjectList), nTotalObjects)
-        end
-
-        % The data proxy returns fewer objects per page than requested, so
-        % a short page does not mean the last one. The listing is complete
-        % when it holds as many objects as the bucket reports, or when a
-        % page comes back empty.
-        if isempty(objectList)
-            finished = true;
-        else
-            marker = objectList(end).name;
-            finished = numel(completeObjectList) >= nTotalObjects;
         end
     end
 
@@ -149,41 +174,35 @@ function completeObjectList = listBucketObjects(bucketName, options)
     end
 end
 
-function [objectList, pageSize] = listPage(client, bucketName, queryParameters, pageSize, verbose)
-% listPage - List one page, with fewer objects when the request times out
+function [objectList, isTimedOut] = listPage(client, bucketName, queryArguments, pageSize, canReducePage)
+% listPage - List one page, or report that the request timed out
 %
-%   The pageSize returned is the one that was answered in time. The time of
-%   a request grows with the objects on the page, so a page that takes the
-%   server longer than the time limit can succeed when it is smaller, and
-%   fails again when it is repeated unchanged.
-
-    % Smallest page to reduce to. A PageSize below it is used as given.
-    minPageSize = 100;
+%   isTimedOut is true when the request timed out and canReducePage says
+%   that the caller can ask for fewer objects; objectList is empty then. A
+%   request that takes the server longer than the time limit fails again
+%   when it is repeated unchanged, so it is sent again by the client only
+%   when the page cannot be reduced. Any other failure is an error.
 
     objectList = [];
-    isListed = false;
-    while ~isListed
-        canReducePage = pageSize > minPageSize;
-        queryParameters.limit = pageSize;
-        queryArguments = namedargs2cell(queryParameters);
-        try
-            page = client.listObjects(bucketName, queryArguments{:}, RetryAfterTimeout=~canReducePage);
-            objectList = page.objects;
-            isListed = true;
-        catch requestError
-            if ~(canReducePage && isTimeout(requestError))
-                rethrow(requestError)
-            end
-            pageSize = max(minPageSize, ceil(pageSize/2));
-            if verbose
-                fprintf('Timed out. Asking for %d objects instead... ', pageSize)
-            end
+    isTimedOut = false;
+    try
+        page = client.listObjects(bucketName, queryArguments{:}, limit=pageSize, ...
+            RetryAfterTimeout=~canReducePage);
+        objectList = page.objects;
+    catch requestError
+        if ~(canReducePage && isTimeout(requestError))
+            rethrow(requestError)
         end
+        isTimedOut = true;
     end
 end
 
 function tf = isTimeout(requestError)
-% isTimeout - Whether a page took longer than the gateway or this client waits
+% isTimeout - Whether a request ended in a 504 or in a timeout of this client
+%
+%   MATLAB raises MATLAB:webservices:Timeout both when no data arrives in
+%   time and when the connection is not made in time, so a connection that
+%   fails in that way reduces the page as well.
     timeoutIds = ["EBRAINS:Bucket:listObjects:GatewayTimeout", "MATLAB:webservices:Timeout"];
     tf = ismember(requestError.identifier, timeoutIds);
 end
