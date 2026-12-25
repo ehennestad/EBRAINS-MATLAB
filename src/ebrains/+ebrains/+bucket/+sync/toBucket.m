@@ -106,19 +106,25 @@ function actions = toBucket(localFolder, bucketName, options)
 %   towards MaxDelete.
 %
 %   The sync refuses to delete everything: with Delete=true and an empty
-%   localFolder it stops with an error before it changes anything, since
-%   that is more often a wrong folder or prefix than what is wanted.
+%   localFolder, or one where Include and Exclude leave no file to sync,
+%   it stops with an error before it changes anything, since that is more
+%   often a wrong folder, prefix or pattern than what is wanted.
+%
+%   With Delete=true, an object that has no file in localFolder is
+%   deleted. A folder that holds a part of the bucket, made by
+%   ebrains.bucket.sync.fromBucket or ebrains.bucket.createVirtualBucket
+%   with Include, therefore needs the same Include here.
 %
 %   Folders are not synced as such: an object store holds files, so an
 %   empty local folder has nothing to upload.
 %
-%   A file whose name ends in ".sync-part" or ".multipart_manifest.json"
-%   is neither uploaded nor deleted, whatever Exclude says, and an object
-%   of such a name is left alone too: a download is received in a file of
-%   the first kind next to its target, and the ebrains-bucket-sync package
-%   keeps a manifest of the second kind next to a file during a multipart
-%   upload, so such a file holds no data of its own and remains only when
-%   a process is killed during the transfer (see
+%   A file whose name ends in ".sync-part" or ".multipart_manifest.json" is
+%   neither uploaded nor deleted, whatever Include and Exclude say, and an
+%   object of such a name is left alone too: a download is received in a
+%   file of the first kind next to its target, and the ebrains-bucket-sync
+%   package keeps a manifest of the second kind next to a file during a
+%   multipart upload, so such a file holds no data of its own and remains
+%   only when a process is killed during the transfer (see
 %   ebrains.bucket.sync.internal.isTransferLeftover). A file given such a
 %   name on purpose is left out as well.
 %
