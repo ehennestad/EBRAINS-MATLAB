@@ -5,6 +5,10 @@ classdef ListTeamsTest < matlab.unittest.TestCase
     % no request reaches the Identity Management API. The Environment
     % preference selects the server of a request, so each test runs with
     % the default preferences.
+    %
+    % The teams have the fields that idm.ebrains.eu and idm-int.ebrains.eu
+    % answered GET teams?username=<the caller> with on 2026-12-08: id,
+    % name, description and title. Their values are made up.
 
     properties
         Client ebrains.mocks.MockTeamsClient
@@ -31,7 +35,7 @@ classdef ListTeamsTest < matlab.unittest.TestCase
                 ["My collab"; "Other collab"], ...
                 ["Test data"; ""], ...
                 ["1"; "2"], ...
-                'VariableNames', ["Name", "Title", "Description", "Id"]);
+                VariableNames=["Name", "Title", "Description", "Id"]);
             testCase.verifyEqual(teams, expected);
             testCase.Client.verifyRequestURL(1, 'https://idm.ebrains.eu/users/userinfo');
             testCase.Client.verifyRequestURL(2, 'https://idm.ebrains.eu/teams?username=ada');
@@ -49,6 +53,9 @@ classdef ListTeamsTest < matlab.unittest.TestCase
         end
 
         function testDescriptionThatIsNullBecomesEmptyText(testCase)
+            % A team without a description has not been looked at on either
+            % host. A JSON null is how the API sends an account field
+            % without a value (mitreId).
             entries = jsondecode(['[{"id":"1","name":"my-collab","title":"My collab","description":null},' ...
                 '{"id":"2","name":"other-collab","title":"Other collab","description":"Test data"}]']);
             testCase.Client.addResponse('OK', entries);

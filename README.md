@@ -24,7 +24,7 @@ Lightweight MATLAB helpers and API clients for working with EBRAINS services: au
 - Sync a local folder to a bucket, or a bucket to a local folder, sending only new and changed files
 - Read, create, update, release, and delete Knowledge Graph instances, and run dynamic queries
 - Search and create collabs, and add users to their teams, through the Collaboratory API
-- List the users, units and groups of a collab and their roles, and add users to its team, through the Identity Management API
+- List your teams, list the users, units and groups of a collab and their roles, and add users to its team, through the Identity Management API
 
 ## Requirements
 - MATLAB R2022b or newer. The virtual bucket browser (`ebrains.bucket.app.VirtualBucketBrowser`) needs R2023a or newer; the functions work on R2022b.

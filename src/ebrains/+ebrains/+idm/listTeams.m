@@ -11,9 +11,10 @@ function teams = listTeams(username, options)
 %           Id          : Identifier of the team
 %
 %       teams = ebrains.idm.listTeams(username) returns the teams of the
-%       user with the given username. Only an administrator of the
-%       Identity Management service can list the teams of another user;
-%       for everyone else the function raises an error.
+%       user with the given username. The Identity Management API keeps
+%       the teams of another account for its administrators: for other
+%       users the function raises the error
+%       EBRAINS:Idm:listTeams:Forbidden.
 %
 %   Input Arguments
 %       username : Username of the user whose teams to list. The default
@@ -47,7 +48,7 @@ function teams = listTeams(username, options)
         getTextColumn(entries, "title"), ...
         getTextColumn(entries, "description"), ...
         getTextColumn(entries, "id"), ...
-        'VariableNames', ["Name", "Title", "Description", "Id"]);
+        VariableNames=["Name", "Title", "Description", "Id"]);
 end
 
 function textColumn = getTextColumn(entries, fieldName)
@@ -61,6 +62,6 @@ function textColumn = getTextColumn(entries, fieldName)
 
     % A JSON null is decoded to [], which string does not convert
     values = {entries.(fieldName)};
-    values(cellfun(@isempty, values)) = {''};
+    values(cellfun(@isempty, values)) = {""};
     textColumn = reshape(string(values), [], 1);
 end
