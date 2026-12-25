@@ -47,9 +47,19 @@ function [files, listing] = listRemoteFiles(bucketName, prefix, client, options)
     % The object count of the bucket stat can lag behind objects added
     % since, and a sync that deletes must not take an unlisted object for
     % gone, so pages are requested until one comes back empty.
-    listing = ebrains.bucket.listBucketObjects(bucketName, Prefix=prefix, Complete=true, ...
-        Client=client, Verbose=options.Verbose, PageSize=options.PageSize, ...
-        ProgressFcn=options.ProgressFcn);
+    try
+        listing = ebrains.bucket.listBucketObjects(bucketName, Prefix=prefix, Complete=true, ...
+            Client=client, Verbose=options.Verbose, PageSize=options.PageSize, ...
+            ProgressFcn=options.ProgressFcn);
+    catch exception
+        % A sync has no use for a part of a listing: it would take the
+        % objects that are not listed for gone. The error of the failed
+        % request is passed on, without the advice on how to continue.
+        if isa(exception, "ebrains.bucket.IncompleteListingException")
+            rethrow(exception.RequestError)
+        end
+        rethrow(exception)
+    end
     objects = listing;
 
     if isempty(objects)

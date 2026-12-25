@@ -183,7 +183,7 @@ classdef BucketsClient < ebrains.common.internal.HttpClient
             end
         end
 
-        function page = listObjects(obj, bucketName, optionalParams)
+        function page = listObjects(obj, bucketName, optionalParams, options)
         % listObjects - List one page of the objects of a bucket
         %
         %   page = client.listObjects(bucketName) returns the first page of
@@ -196,6 +196,12 @@ classdef BucketsClient < ebrains.common.internal.HttpClient
         %       delimiter - Character that separates folder levels in names
         %       marker    - Name of the object after which the page starts
         %       limit     - Maximum number of objects on the page
+        %
+        %   page = client.listObjects(..., RetryAfterTimeout=false) does not
+        %   send the request again after a 504 (Gateway Timeout) response or
+        %   a timeout. Pass it to ask for a smaller page instead, since the
+        %   time of a request grows with the objects on the page. The
+        %   default is true.
 
             arguments
                 obj (1,1) ebrains.bucket.api.BucketsClient
@@ -204,11 +210,12 @@ classdef BucketsClient < ebrains.common.internal.HttpClient
                 optionalParams.delimiter (1,1) string
                 optionalParams.marker (1,1) string
                 optionalParams.limit (1,1) int32
+                options.RetryAfterTimeout (1,1) logical = true
             end
 
             apiUri = obj.buildApiUri(["buckets", bucketName], struct.empty, optionalParams);
             request = obj.initializeRequestMessage("GET");
-            response = obj.sendRequest(request, apiUri);
+            response = obj.sendRequest(request, apiUri, RetryAfterTimeout=options.RetryAfterTimeout);
 
             if response.StatusCode == "OK"
                 page = response.Body.Data;
