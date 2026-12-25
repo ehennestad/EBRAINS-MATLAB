@@ -1,7 +1,8 @@
 classdef IdmLiveTest < matlab.unittest.TestCase
-    % IdmLiveTest - Live checks of ebrains.idm.api.TeamsClient
+    % IdmLiveTest - Live checks of ebrains.idm.listTeams
     %
-    % Lists teams through the real EBRAINS Identity Management API.
+    % Lists teams through the real EBRAINS Identity Management API, and
+    % converts the answer to a table.
     % Tagged "LiveIntegration"; see BucketLiveTest.
 
     properties (Constant)
@@ -12,12 +13,12 @@ classdef IdmLiveTest < matlab.unittest.TestCase
 
     methods (Test, TestTags = {'LiveIntegration'})
         function testListTeamsFindsKnownTeam(testCase)
-            client = ebrains.idm.api.TeamsClient();
-            teams = client.listTeams();
+            teams = ebrains.idm.listTeams();
 
-            testCase.assertClass(teams, 'struct')
-            testCase.assertTrue(all(isfield(teams, ["id", "name", "title", "description"])))
-            testCase.verifyTrue(any(string({teams.name}) == testCase.TeamName))
+            testCase.assertClass(teams, 'table')
+            testCase.assertEqual(string(teams.Properties.VariableNames), ["Name", "Title", "Description", "Id"])
+            testCase.verifyClass(teams.Name, 'string')
+            testCase.verifyTrue(any(teams.Name == testCase.TeamName))
         end
     end
 end
