@@ -3,7 +3,8 @@ function files = includeFiles(files, patterns, options)
 %
 %   files = ebrains.bucket.sync.internal.includeFiles(files, patterns) keeps
 %   the rows of a file table whose Path matches at least one of the
-%   patterns, and returns the table unchanged when patterns is empty. The
+%   patterns, and returns the table unchanged when there are no patterns:
+%   patterns is empty or holds only "", as an option left at "" does. The
 %   patterns are wildcard patterns with the rules of exclude patterns (see
 %   ebrains.bucket.sync.internal.matchesPatterns): "*.nwb" keeps such files
 %   in every folder, "sub-01/*" keeps everything in the folder "sub-01" at
@@ -21,6 +22,7 @@ function files = includeFiles(files, patterns, options)
         options.IgnoreCase (1,1) logical = false
     end
 
+    patterns = patterns(strlength(patterns) > 0);
     if isempty(patterns)
         return
     end

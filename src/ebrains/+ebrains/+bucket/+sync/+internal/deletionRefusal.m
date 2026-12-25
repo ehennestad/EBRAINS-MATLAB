@@ -6,9 +6,10 @@ function [identifier, reason] = deletionRefusal(plan, nSourceFiles, maxDelete)
 %   ebrains.bucket.sync.internal.planSync) before anything is changed. It
 %   returns the identifier of the error a real run stops with and the
 %   reason, or two empty strings when the deletions may go ahead:
-%       "EBRAINS:Bucket:Sync:EmptySource"      - the source has no files,
-%                                                so the sync would empty
-%                                                the target
+%       "EBRAINS:Bucket:Sync:EmptySource"      - the source has no files to
+%                                                sync, so the sync would
+%                                                delete every file it
+%                                                covers in the target
 %       "EBRAINS:Bucket:Sync:TooManyDeletions" - the plan deletes more
 %                                                than maxDelete files
 %   A plan without deletions is never refused. The refusals are those of
@@ -32,12 +33,16 @@ function [identifier, reason] = deletionRefusal(plan, nSourceFiles, maxDelete)
     end
 
     % An empty source with Delete would empty the target. That is more
-    % often a mistyped folder or prefix than what is wanted, and the
-    % target can be emptied with deleteObject or delete instead.
+    % often a mistyped folder, prefix or pattern than what is wanted, and
+    % the target can be emptied with deleteObject or delete instead.
+    % nSourceFiles and the plan count the files left by the Include and
+    % Exclude patterns, so a source whose files all fall outside them is
+    % empty here too.
     if nSourceFiles == 0
         identifier = "EBRAINS:Bucket:Sync:EmptySource";
-        reason = sprintf(['The source has no files, so the sync would delete ' ...
-            'all %d file(s) of the target. Check the folder and the prefix.'], nDelete);
+        reason = sprintf(['The source has no files to sync, so the sync would delete ' ...
+            '%d file(s) of the target. Check the folder, the prefix and the Include ' ...
+            'and Exclude patterns.'], nDelete);
         return
     end
 
