@@ -48,6 +48,12 @@ function actions = fromBucket(bucketName, localFolder, options)
 %                     A local file that was edited after it was downloaded
 %                     keeps its edits under "SizeAndTime" if its size is
 %                     unchanged. Use "Checksum" to replace it too.
+%       Include     : Wildcard patterns of the paths to sync, such as
+%                     ["*.nwb", "sub-01/*"], with the rules of Exclude.
+%                     When given, only files that match a pattern are
+%                     downloaded or deleted; the others are left alone as
+%                     excluded files are. Exclude applies after Include.
+%                     See ebrains.bucket.sync.internal.includeFiles.
 %       Exclude     : Wildcard patterns of paths to leave out, such as
 %                     [".git", "*.tmp", "raw/scratch"]. Excluded files are
 %                     neither downloaded nor deleted. See
@@ -124,23 +130,24 @@ function actions = fromBucket(bucketName, localFolder, options)
 %   holds data by then was written into since the folder was listed, and is
 %   kept with a warning, as "skipped", since its data may exist nowhere
 %   else. A placeholder the sync did not delete, because the deletions were
-%   held back, the deletion failed or an exclude pattern left the file out
-%   of the sync, keeps its manifest entry as long as the file is still
-%   empty, so that ebrains.bucket.sync.toBucket still knows it for a
-%   placeholder rather than upload it as a new, empty object.
+%   held back, the deletion failed or the include or exclude patterns left
+%   the file out of the sync, keeps its manifest entry as long as the file
+%   is still empty, so that ebrains.bucket.sync.toBucket still knows it for
+%   a placeholder rather than upload it as a new, empty object.
 %
 %   The sync refuses to delete everything: with Delete=true and an empty
-%   bucket or folder of it, it stops with an error before it changes
-%   anything, since that is more often a wrong prefix than what is wanted.
+%   bucket or folder of it, or one where Include and Exclude leave no
+%   object to sync, it stops with an error before it changes anything,
+%   since that is more often a wrong prefix or pattern than what is wanted.
 %   Folders that become empty when their files are deleted are kept.
 %
 %   An object whose name ends in ".sync-part" or ".multipart_manifest.json"
-%   is neither downloaded nor deleted, whatever Exclude says, and a local
-%   file of such a name is left alone too: a download is received in a
-%   file of the first kind next to its target, and the ebrains-bucket-sync
-%   package keeps a manifest of the second kind next to a file during a
-%   multipart upload, so such a file holds no data of its own and remains
-%   only when a process is killed during the transfer (see
+%   is neither downloaded nor deleted, whatever Include and Exclude say,
+%   and a local file of such a name is left alone too: a download is
+%   received in a file of the first kind next to its target, and the
+%   ebrains-bucket-sync package keeps a manifest of the second kind next to
+%   a file during a multipart upload, so such a file holds no data of its
+%   own and remains only when a process is killed during the transfer (see
 %   ebrains.bucket.sync.internal.isTransferLeftover). An object given such
 %   a name on purpose is left out as well.
 %

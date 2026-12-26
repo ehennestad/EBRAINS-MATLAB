@@ -778,6 +778,28 @@ classdef VirtualBucketMetadataTest < matlab.unittest.TestCase
             testCase.verifyEqual(manifest.Path, "a.txt");
         end
 
+        function testPullKeepsEntryOfPlaceholderOutsideInclude(testCase)
+            % A placeholder that no include pattern matches is left alone
+            % as an excluded one is, and keeps its entry, so that the next
+            % push without the pattern still knows it for a placeholder
+            ebrains.bucket.internal.metadata.writeBucketInfo(testCase.Folder, "my-bucket", "");
+            ebrains.bucket.internal.metadata.writeManifest(testCase.Folder, ...
+                makeFiles(["a.txt", "gone.txt"], [3, 3]));
+            writeFile(fullfile(testCase.Folder, "a.txt"), "abc");
+            writeFile(fullfile(testCase.Folder, "gone.txt"), "");
+            % Uploaded before a.txt was written, so a.txt is not downloaded
+            addListing(testCase.Client, "a.txt", 3, "2000-01-01T00:00:00");
+
+            actions = ebrains.bucket.sync.fromBucket("my-bucket", testCase.Folder, Include="a.txt", ...
+                Downloader=@writeAbc, Client=testCase.Client, Verbose=false);
+
+            testCase.verifyEqual(actions.Path, "a.txt");
+            testCase.verifyTrue(isfile(fullfile(testCase.Folder, "gone.txt")));
+            manifest = ebrains.bucket.internal.metadata.readManifest(testCase.Folder);
+            testCase.verifyEqual(manifest.Path, ["a.txt"; "gone.txt"], ...
+                'The entry of the placeholder outside the patterns survives the pull.');
+        end
+
         function testCreateVirtualBucketAgainDeletesPlaceholderOfRemovedObject(testCase)
             addListing(testCase.Client, ["a.txt", "gone.txt"], [3, 3]);
             ebrains.bucket.createVirtualBucket("my-bucket", testCase.Folder, Client=testCase.Client);
