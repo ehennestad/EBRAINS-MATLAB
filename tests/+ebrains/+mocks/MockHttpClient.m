@@ -32,8 +32,10 @@ classdef MockHttpClient < ebrains.common.internal.HttpClient & ebrains.mocks.Moc
                 request (1,1) matlab.net.http.RequestMessage
                 apiUri (1,1) matlab.net.URI
                 options.IsReadOnly (1,1) logical = false
+                options.RetryAfterTimeout (1,1) logical = true
             end
-            response = obj.sendRequest(request, apiUri, IsReadOnly=options.IsReadOnly);
+            response = obj.sendRequest(request, apiUri, IsReadOnly=options.IsReadOnly, ...
+                RetryAfterTimeout=options.RetryAfterTimeout);
         end
 
         function response = dispatchWithoutBody(obj, request, apiUri)

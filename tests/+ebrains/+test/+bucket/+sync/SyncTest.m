@@ -727,6 +727,25 @@ classdef SyncTest < matlab.unittest.TestCase
             testCase.verifyEqual(testCase.Client.getRequestCount(), 2);
         end
 
+        function testSyncToBucketStopsWhenAPageOfTheListingFails(testCase)
+            % A part of the listing must not reach the plan: extra.txt was
+            % listed and keep.txt may be on the page that failed, so a
+            % plan from the first page would delete or upload wrongly.
+            % The error is the one of the request, since a sync cannot
+            % continue a listing.
+            writeFile(fullfile(testCase.Folder, "keep.txt"), "abc");
+            testCase.Client.addResponse('OK', makeObjects("extra.txt", 1));
+            testCase.Client.addResponse('Forbidden', 'token expired');
+
+            exception = captureError(@() ebrains.bucket.sync.toBucket(testCase.Folder, "my-bucket", ...
+                Delete=true, Client=testCase.Client, Verbose=false));
+
+            testCase.verifyClass(exception, "MException");
+            testCase.verifyEqual(exception.identifier, 'EBRAINS:Bucket:listObjects:Forbidden');
+            testCase.verifyEqual(testCase.Client.getRequestCount(), 2, ...
+                'Nothing may be deleted or uploaded after the listing failed.');
+        end
+
         function testSyncToBucketStopsBeforeMoreDeletionsThanAllowed(testCase)
             writeFile(fullfile(testCase.Folder, "new.txt"), "abc");
             addListing(testCase.Client, makeObjects(["x.txt", "y.txt"], [1, 1]));

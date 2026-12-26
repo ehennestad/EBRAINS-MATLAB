@@ -39,10 +39,11 @@ classdef (Abstract) HttpClient < handle
 %
 %   A request is sent again at most MaxRetries times, and at most once
 %   after a 504 or a timeout, since a request that takes the server
-%   longer than the time limit fails again when it is sent unchanged. The
-%   first retry waits RetryDelay seconds, and each further one twice as
-%   long as the one before. Set MaxRetries to 0 to send every request
-%   once.
+%   longer than the time limit fails again when it is sent unchanged. A
+%   request sent with RetryAfterTimeout=false is not sent again after a 504
+%   or a timeout. The first retry waits RetryDelay seconds, and each further
+%   one twice as long as the one before. Set MaxRetries to 0 to send every
+%   request once.
 %
 %   Subclasses set ErrorIdPrefix, which starts the identifier of every error
 %   thrown for a failed response: <ErrorIdPrefix>:<operation>:<status name>.
@@ -104,6 +105,11 @@ classdef (Abstract) HttpClient < handle
         %   as a GET is. Pass it for a POST that only reads, such as a
         %   bulk read or a query.
         %
+        %   response = obj.sendRequest(..., RetryAfterTimeout=false) returns
+        %   a 504 response, or raises a timeout, without sending the
+        %   request again. Pass it when the caller answers a timeout by
+        %   asking for less.
+        %
         %   Sealed, so that a test double replaces only the transport
         %   (transmitRequest) and every request records whether it carried
         %   a token.
@@ -113,6 +119,7 @@ classdef (Abstract) HttpClient < handle
                 apiUri (1,1) matlab.net.URI
                 httpOptions matlab.net.http.HTTPOptions = matlab.net.http.HTTPOptions.empty
                 options.IsReadOnly (1,1) logical = false
+                options.RetryAfterTimeout (1,1) logical = true
             end
 
             if isempty(httpOptions)
@@ -122,6 +129,12 @@ classdef (Abstract) HttpClient < handle
             obj.LastSentRequestHasToken = ~isempty(request.getFields("Authorization"));
 
             retryStatusCodes = getRetryStatusCodes(request, options.IsReadOnly);
+            if options.RetryAfterTimeout
+                maxTimeoutRetries = obj.MAX_TIMEOUT_RETRIES;
+            else
+                maxTimeoutRetries = 0;
+            end
+
             numTimeouts = 0;
             for numRetries = 0:obj.MaxRetries
                 sendError = MException.empty;
@@ -141,7 +154,7 @@ classdef (Abstract) HttpClient < handle
                     numTimeouts = numTimeouts + 1;
                 end
                 canRetry = numRetries < obj.MaxRetries ...
-                    && numTimeouts <= obj.MAX_TIMEOUT_RETRIES ...
+                    && numTimeouts <= maxTimeoutRetries ...
                     && ismember(statusCode, retryStatusCodes);
                 if ~canRetry
                     break
