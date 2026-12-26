@@ -77,6 +77,37 @@ classdef CollabsClientTest < matlab.unittest.TestCase
                 'EBRAINS:Collab:searchCollabs:Unauthorized');
         end
 
+        function testSearchCollabsReportsAPageAnsweredWithStatusOK(testCase)
+            % The page the Collaboratory sends while it is offline, cut
+            % down to its title. MATLAB leaves an HTML body as a string.
+            page = "<!DOCTYPE html><html lang=""en""><head>" + newline + ...
+                "<title>EBRAINS Wiki temporarily unavailable</title>" + newline + ...
+                "</head><body></body></html>";
+            testCase.Client.addResponse('OK', page);
+
+            try
+                testCase.Client.searchCollabs();
+                testCase.verifyFail("searchCollabs returned a page as a list of collabs.");
+            catch exception
+                testCase.verifyEqual(exception.identifier, 'EBRAINS:Collab:searchCollabs:ResponseNotJSON');
+                testCase.verifySubstring(exception.message, ...
+                    'a page titled "EBRAINS Wiki temporarily unavailable"');
+                testCase.verifySubstring(exception.message, 'https://status.ebrains.eu/status/all');
+            end
+        end
+
+        function testSearchCollabsReportsTextWithoutATitle(testCase)
+            testCase.Client.addResponse('OK', "Service is starting");
+
+            try
+                testCase.Client.searchCollabs();
+                testCase.verifyFail("searchCollabs returned text as a list of collabs.");
+            catch exception
+                testCase.verifyEqual(exception.identifier, 'EBRAINS:Collab:searchCollabs:ResponseNotJSON');
+                testCase.verifySubstring(exception.message, 'answered with text instead of');
+            end
+        end
+
         function testSearchCollabsInIntEnvironment(testCase)
             ebrains.useEnvironment("int")
             testCase.Client.addResponse('OK', struct('name', {}));

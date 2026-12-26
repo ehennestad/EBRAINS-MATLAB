@@ -50,6 +50,11 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
         %       memberOnly  - Only collabs the user is a member of
         %       roles       - "viewer", "editor" or "administrator"
         %       visibility  - "public" or "private"
+        %
+        %   An answer with status 200 (OK) that is text and not a list of
+        %   collabs raises EBRAINS:Collab:searchCollabs:ResponseNotJSON.
+        %   The Collaboratory answers every request with such a page while
+        %   it is offline, and the message gives the title of the page.
 
             arguments
                 obj (1,1) ebrains.collab.api.CollabsClient
@@ -77,6 +82,15 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
 
             if response.StatusCode == "OK"
                 collabs = response.Body.Data;
+
+                % A JSON list of collabs is decoded to a struct array. A
+                % body of another content type stays text, such as the
+                % HTML page the Collaboratory sends with status 200 while
+                % it is offline.
+                if ischar(collabs) || isstring(collabs)
+                    error(obj.ErrorIdPrefix + ":searchCollabs:ResponseNotJSON", ...
+                        "%s", describeTextAnswer(collabs))
+                end
             else
                 obj.throwError("searchCollabs", response)
             end
@@ -184,4 +198,25 @@ classdef CollabsClient < ebrains.common.internal.HttpClient
             end
         end
     end
+end
+
+function message = describeTextAnswer(bodyText)
+% describeTextAnswer - Message for an answer to searchCollabs that is text
+%
+%   The message names the title of the page when the text is an HTML page
+%   with one.
+
+    arguments
+        bodyText (1,1) string
+    end
+
+    pageTitle = extractBetween(bodyText, "<title>", "</title>");
+    if isempty(pageTitle)
+        answer = "text";
+    else
+        answer = sprintf("a page titled ""%s""", strtrim(pageTitle(1)));
+    end
+
+    message = sprintf("The Collaboratory answered with %s instead of a list of collabs. " + ...
+        "See https://status.ebrains.eu/status/all for the state of the EBRAINS services.", answer);
 end
