@@ -11,6 +11,24 @@ classdef CollabLiveTest < matlab.unittest.TestCase
         CollabName = "eivihe-sandbox"
     end
 
+    methods (TestClassSetup)
+        function assumeCollaboratoryAnswersWithCollabs(testCase)
+            % While the Collaboratory is offline it answers every request
+            % with a page, which searchCollabs reports with the error
+            % below. That says nothing about the toolbox, so the tests
+            % are filtered instead of failing the run. Any other error
+            % fails them.
+            client = ebrains.collab.api.CollabsClient();
+            try
+                client.searchCollabs(limit=1);
+            catch exception
+                isOffline = exception.identifier == "EBRAINS:Collab:searchCollabs:ResponseNotJSON";
+                testCase.assumeFalse(isOffline, exception.message)
+                rethrow(exception)
+            end
+        end
+    end
+
     methods (Test, TestTags = {'LiveIntegration'})
         function testSearchCollabsReturnsResults(testCase)
             client = ebrains.collab.api.CollabsClient();
