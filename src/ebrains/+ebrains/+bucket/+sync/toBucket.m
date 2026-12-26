@@ -112,8 +112,8 @@ function actions = toBucket(localFolder, bucketName, options)
 %
 %   With Delete=true, an object that has no file in localFolder is
 %   deleted. A folder that holds a part of the bucket, made by
-%   ebrains.bucket.sync.fromBucket or ebrains.bucket.createVirtualBucket
-%   with Include, therefore needs the same Include here.
+%   ebrains.bucket.sync.fromBucket with Include, therefore needs the
+%   same Include here.
 %
 %   Folders are not synced as such: an object store holds files, so an
 %   empty local folder has nothing to upload.
