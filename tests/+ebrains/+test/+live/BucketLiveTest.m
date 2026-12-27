@@ -16,7 +16,10 @@ classdef BucketLiveTest < matlab.unittest.TestCase
 
     methods (Test, TestTags = {'LiveIntegration'})
         function testListBucketObjects(testCase)
-            objects = ebrains.bucket.listBucketObjects(testCase.BucketName);
+            % The time of a listing grows with the objects it returns, and
+            % the bucket holds other data than that of these tests. The
+            % folder the tests write to keeps the listing short.
+            objects = ebrains.bucket.listBucketObjects(testCase.BucketName, Prefix="live-test/");
             testCase.verifyClass(objects, 'struct')
         end
 
