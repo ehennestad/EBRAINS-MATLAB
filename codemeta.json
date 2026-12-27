@@ -21,7 +21,7 @@
     "API client",
     "neuroscience"
   ],
-  "releaseNotes": "https://github.com/ehennestad/EBRAINS-MATLAB/releases/tag/v0.12.2",
+  "releaseNotes": "https://github.com/ehennestad/EBRAINS-MATLAB/releases/tag/v0.13.0",
   "developmentStatus": "active",
   "programmingLanguage": [
     "MATLAB"
@@ -49,9 +49,9 @@
     "givenName": "Eivind",
     "familyName": "Hennestad"
   },
-  "version": "0.12.2",
-  "downloadUrl": "https://github.com/ehennestad/EBRAINS-MATLAB/releases/download/v0.12.2/EBRAINS-MATLAB.mltbx",
+  "version": "0.13.0",
+  "downloadUrl": "https://github.com/ehennestad/EBRAINS-MATLAB/releases/download/v0.13.0/EBRAINS-MATLAB.mltbx",
   "dateCreated": "2024-03-15",
   "datePublished": "2025-10-12",
-  "dateModified": "2026-11-04"
+  "dateModified": "2026-12-27"
 }
