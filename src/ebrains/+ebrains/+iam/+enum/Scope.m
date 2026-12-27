@@ -1,7 +1,10 @@
 classdef Scope
-%Scope - OIDC scopes requested when authenticating with EBRAINS
-%   Scope enumerates the scopes that the token clients request from the
-%   EBRAINS identity provider. Every member is requested by default.
+%Scope - OIDC scopes requested when logging in to EBRAINS with the device flow
+%   Scope enumerates the scopes that the device flow client requests from
+%   the EBRAINS identity provider. The Scope property of the client holds
+%   the names of the scopes to request, and by default those of every
+%   member. The client credentials client sends no scopes with its token
+%   request.
 %
 %   Scope members:
 %       openid         - Required by OIDC; grants the basic profile
@@ -18,7 +21,7 @@ classdef Scope
 %   Scope properties:
 %       Name - The scope string as sent to the identity provider
 %
-%   See also ebrains.iam.OidcTokenClient
+%   See also ebrains.iam.DeviceFlowTokenClient, ebrains.iam.OidcTokenClient
 
     enumeration
         openid("openid")                 % Required by OIDC; grants username, email and full name
