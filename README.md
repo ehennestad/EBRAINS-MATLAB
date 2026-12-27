@@ -115,6 +115,9 @@ bucketClient = ebrains.bucket.api.BucketsClient();
 bucketClient.createBucket("my-collab")
 ```
 
+> [!NOTE]
+> The Collaboratory servers are offline as of December 2026. `wiki.ebrains.eu` answers every request with a page that says the wiki is unavailable, and `wiki-int.ebrains.eu` answers 403 (Forbidden). The methods of `CollabsClient` raise an error for these answers. The [EBRAINS status page](https://status.ebrains.eu/status/all) shows the state of the servers.
+
 `createCollab` creates a private collab; give `public=true` for a public one.
 
 The integration server of the Collaboratory answers 403 (Forbidden) to a request for a new collab for some seconds after it is created, so a request that follows `createCollab` directly may need to be repeated. `searchCollabs` can leave the new collab out for longer than those seconds.
