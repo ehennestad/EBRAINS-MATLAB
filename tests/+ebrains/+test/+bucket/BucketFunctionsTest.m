@@ -172,6 +172,19 @@ classdef BucketFunctionsTest < matlab.unittest.TestCase
             objects = ebrains.bucket.listBucketObjects("my-bucket", Client=testCase.Client);
 
             testCase.verifyEmpty(objects);
+            testCase.verifyClass(objects, 'struct');
+        end
+
+        function testListBucketObjectsEmptyPrefixReturnsAnEmptyStructArray(testCase)
+            % With a prefix the listing ends on the first empty page, which
+            % is also its only page when no object has the prefix.
+            testCase.Client.addResponse('OK', makeStat(3, 30));
+            testCase.Client.addResponse('OK', makePage(string.empty));
+
+            objects = ebrains.bucket.listBucketObjects("my-bucket", Prefix="none/", Client=testCase.Client);
+
+            testCase.verifyEmpty(objects);
+            testCase.verifyClass(objects, 'struct');
         end
 
         function testListBucketObjectsReportsProgressPerPage(testCase)

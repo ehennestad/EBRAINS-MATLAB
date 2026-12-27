@@ -134,10 +134,15 @@ function completeObjectList = listBucketObjects(bucketName, options)
                 fprintf('Timed out. Asking for %d objects instead.\n', pageSize)
             end
         else
-            if isempty(completeObjectList)
-                completeObjectList = objectList;
-            else
-                completeObjectList = cat(1, completeObjectList, objectList);
+            % jsondecode gives [] for the empty JSON array of an empty
+            % page. Only a page with objects is added, so that a listing
+            % without objects stays an empty struct array.
+            if ~isempty(objectList)
+                if isempty(completeObjectList)
+                    completeObjectList = objectList;
+                else
+                    completeObjectList = cat(1, completeObjectList, objectList);
+                end
             end
 
             if options.Verbose && isfinite(nTotalObjects)
