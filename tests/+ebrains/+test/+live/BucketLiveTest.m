@@ -15,12 +15,26 @@ classdef BucketLiveTest < matlab.unittest.TestCase
     end
 
     methods (Test, TestTags = {'LiveIntegration'})
-        function testListBucketObjects(testCase)
+        function testListBucketObjectsHoldsAnUploadedObject(testCase)
+            folderFixture = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            sourceFile = fullfile(folderFixture.Folder, "probe.txt");
+            writelines("EBRAINS-MATLAB live listing test " + string(datetime("now", TimeZone="UTC")), sourceFile);
+
+            % The tests delete what they upload, so the folder is empty
+            % until this object is in it.
+            stamp = string(datetime("now", Format="yyyyMMdd-HHmmssSSS"));
+            objectName = "live-test/listed-" + stamp + ".txt";
+            testCase.addTeardown(@() deleteIfPresent(testCase.BucketName, objectName));
+            ebrains.bucket.uploadFile(testCase.BucketName, objectName, sourceFile);
+
             % The time of a listing grows with the objects it returns, and
             % the bucket holds other data than that of these tests. The
             % folder the tests write to keeps the listing short.
             objects = ebrains.bucket.listBucketObjects(testCase.BucketName, Prefix="live-test/");
+
             testCase.verifyClass(objects, 'struct')
+            testCase.verifyTrue(ismember(objectName, string({objects.name})), ...
+                'The listing of the folder must hold the object uploaded to it.');
         end
 
         function testUploadDownloadDeleteRoundTrip(testCase)
