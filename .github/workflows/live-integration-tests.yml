@@ -5,12 +5,12 @@
 name: Live test (reusable job)
 
 # Reusable job: runs the tests tagged "LiveIntegration" against the real
-# EBRAINS Data Proxy, Knowledge Graph, and Collaboratory APIs, authenticated
-# as a service account through the OIDC Client Credentials flow. Called by
-# run-live-tests.yml (scheduled, and on demand) and by prepare-release.yml
-# (so a release is only prepared once a fresh run against the exact commit
-# being released has passed). These tests are excluded from the "Run tests"
-# workflow; see tools/tasks/testToolbox.m.
+# EBRAINS Data Proxy, Knowledge Graph, Collaboratory and Identity Management
+# APIs, authenticated as a service account through the OIDC Client
+# Credentials flow. Called by run-live-tests.yml (scheduled, and on demand)
+# and by prepare-release.yml (so a release is only prepared once a fresh run
+# against the exact commit being released has passed). These tests are
+# excluded from the "Run tests" workflow; see tools/tasks/testToolbox.m.
 
 on:
   workflow_call:
